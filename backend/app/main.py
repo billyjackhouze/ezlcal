@@ -199,6 +199,7 @@ class AccountIn(BaseModel):
     state: str = ""
     zip: str = ""
     homepage: str = ""
+    parent_id: str | None = None
 
 
 @app.post("/api/accounts")
@@ -211,11 +212,12 @@ def create_account(body: AccountIn, u: dict = Depends(current_user)):
     acct_id = str(_uuid.uuid4())
     with pool.connection() as c, c.transaction():
         c.execute(
-            """INSERT INTO accounts (id,name,types,address,city,state,zip,homepage,
+            """INSERT INTO accounts (id,name,types,address,city,state,zip,homepage,parent_id,root_id,
                sales_ytd,sales_py,quotes_ytd,updated_at)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,0,0,0,now())""",
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,0,0,0,now())""",
             (acct_id, name, types, body.address.strip()[:300], body.city.strip()[:120],
-             body.state.strip()[:40], body.zip.strip()[:20], body.homepage.strip()[:300]),
+             body.state.strip()[:40], body.zip.strip()[:20], body.homepage.strip()[:300],
+             body.parent_id or None, body.parent_id or None),
         )
     return {"ok": True, "account": [acct_id, name, types, None, None, 0.0, 0.0, 0.0, None,
                                      body.address.strip(), body.city.strip(),

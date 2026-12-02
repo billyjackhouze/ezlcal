@@ -844,14 +844,34 @@ function openOffice(ref){
 /* ---------- new account ---------- */
 function openNewAccount(onCreated){
   let m=document.getElementById('modal');if(!m){m=document.createElement('div');m.id='modal';document.body.appendChild(m);}
-  m.innerHTML='<div class="scrim" data-scrim><form class="sheet" style="max-width:520px"><header><h2>Add company<\/h2><button type="button" class="btn icon" id="na_x">&#x2715;<\/button><\/header><div class="form"><label class="l" for="na_name">Company name<\/label><input type="text" id="na_name" required placeholder="Full legal or trade name"><label class="l">Type<\/label><div style="display:flex;gap:12px;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="na_C">Customer<\/label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="na_U">End user<\/label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="na_G">Engineering<\/label><\/div><label class="l" for="na_addr">Address<\/label><input type="text" id="na_addr" placeholder="Street (optional)"><label class="l">City \/ ST \/ Zip<\/label><div style="display:flex;gap:8px"><input type="text" id="na_city" placeholder="City" style="flex:1;min-width:0"><input type="text" id="na_st" placeholder="ST" style="width:60px"><input type="text" id="na_zip" placeholder="Zip" style="width:90px" inputmode="numeric"><\/div><\/div><div class="foot"><button type="button" class="btn" id="na_cancel">Cancel<\/button><button class="btn primary" type="submit">Add company<\/button><\/div><\/form><\/div>';
+  m.innerHTML='<div class="scrim" data-scrim><form class="sheet" style="max-width:520px"><header><h2>Add company<\/h2><button type="button" class="btn icon" id="na_x">&#x2715;<\/button><\/header><div class="form"><label class="l" for="na_name">Company name<\/label><input type="text" id="na_name" required placeholder="Full legal or trade name"><label class="l">Type<\/label><div style="display:flex;gap:12px;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="na_C">Customer<\/label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="na_U">End user<\/label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="na_G">Engineering<\/label><\/div><label class="l">Parent company<\/label><div style="position:relative"><input type="text" id="na_parent_q" placeholder="Search parent (optional)" autocomplete="off"><div id="na_parent_res" style="position:absolute;left:0;right:0;background:var(--bg);border:1px solid var(--bord);border-radius:4px;z-index:10;display:none;max-height:180px;overflow-y:auto"></div><div id="na_parent_chip" style="margin-top:4px"></div><\/div><label class="l" for="na_addr">Address<\/label><input type="text" id="na_addr" placeholder="Street (optional)"><label class="l">City \/ ST \/ Zip<\/label><div style="display:flex;gap:8px"><input type="text" id="na_city" placeholder="City" style="flex:1;min-width:0"><input type="text" id="na_st" placeholder="ST" style="width:60px"><input type="text" id="na_zip" placeholder="Zip" style="width:90px" inputmode="numeric"><\/div><\/div><div class="foot"><button type="button" class="btn" id="na_cancel">Cancel<\/button><button class="btn primary" type="submit">Add company<\/button><\/div><\/form><\/div>';
   const close=()=>m.remove();
   document.getElementById('na_x').onclick=close;document.getElementById('na_cancel').onclick=close;
   m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target===ev.currentTarget)close();};
   setTimeout(()=>{const n=document.getElementById('na_name');if(n)n.focus();},30);
+  let _selParentIdx=-1;
+  const pq=document.getElementById('na_parent_q');
+  const pres=document.getElementById('na_parent_res');
+  const pchip=document.getElementById('na_parent_chip');
+  const clearParent=()=>{_selParentIdx=-1;pchip.innerHTML='';pq.value='';pres.style.display='none';};
+  const setParent=(idx)=>{_selParentIdx=idx;pq.value='';pres.style.display='none';
+    pchip.innerHTML=`<span class="chip a" style="display:inline-flex;align-items:center;gap:6px;padding:3px 8px;background:var(--btnOn);border-radius:12px;font-size:12px">${esc(ACC[idx][0])}<button type="button" class="x" style="background:none;border:none;cursor:pointer;padding:0;font-size:14px" onclick="this.closest('[id]')._clearParent&&this.closest('[id]')._clearParent()">&#x2715;</button></span>`;
+    document.getElementById('qjdrawer')||pchip.querySelector('button')&&(pchip.querySelector('button').onclick=clearParent);
+  };
+  m._clearParent=clearParent;
+  pq.oninput=()=>{
+    const q=pq.value.trim().toLowerCase();
+    if(q.length<2){pres.style.display='none';return;}
+    const hits=ACC.map((a,i)=>({i,n:a[0]})).filter(x=>x.n.toLowerCase().includes(q)).slice(0,8);
+    if(!hits.length){pres.style.display='none';return;}
+    pres.innerHTML=hits.map(x=>`<button type="button" style="display:block;width:100%;text-align:left;padding:7px 10px;background:none;border:none;border-bottom:1px solid var(--hover);cursor:pointer;font-size:13px" data-idx="${x.i}">${esc(x.n)}</button>`).join('');
+    pres.querySelectorAll('button').forEach(b=>b.onclick=()=>setParent(+b.dataset.idx));
+    pres.style.display='block';
+  };
   m.querySelector('form').onsubmit=async e=>{e.preventDefault();
     const types=['C','U','G'].filter(c=>document.getElementById('na_'+c).checked).join('');
-    const body={name:document.getElementById('na_name').value.trim(),types,address:document.getElementById('na_addr').value.trim(),city:document.getElementById('na_city').value.trim(),state:document.getElementById('na_st').value.trim(),zip:document.getElementById('na_zip').value.trim()};
+    const _pId=_selParentIdx>=0&&window.__accIds?window.__accIds[_selParentIdx]:null;
+    const body={name:document.getElementById('na_name').value.trim(),types,parent_id:_pId,address:document.getElementById('na_addr').value.trim(),city:document.getElementById('na_city').value.trim(),state:document.getElementById('na_st').value.trim(),zip:document.getElementById('na_zip').value.trim()};
     if(!body.name){document.getElementById('na_name').focus();return;}
     try{const r=await EZ.api('/accounts',{method:'POST',body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
       if(!r.ok){toast(typeof j.detail==='string'?j.detail:'Could not add the company');return;}
