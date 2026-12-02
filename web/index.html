@@ -186,6 +186,26 @@ dl.kv dt{text-align:right;color:var(--sub)} dl.kv dd{margin:0}
 .legend .sw{width:14px;height:14px;border-radius:3px;flex:0 0 14px}
 .legend .bar{width:4px;height:14px;border-radius:2px;flex:0 0 4px}
 .hint{margin-top:16px;padding:10px 12px;border-radius:10px;background:var(--btnOn);font-size:12.5px}
+
+.qj-drawer{position:fixed;top:0;right:0;width:min(520px,100vw);height:100vh;background:var(--bg);border-left:1px solid var(--bord);box-shadow:-4px 0 24px rgba(0,0,0,.12);z-index:900;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s cubic-bezier(.4,0,.2,1);}
+.qj-drawer.open{transform:none;}
+.qj-drawer-head{display:flex;align-items:center;gap:10px;padding:14px 16px 12px;border-bottom:1px solid var(--bord);flex-shrink:0;}
+.qj-drawer-head h3{flex:1;margin:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.qj-drawer-body{flex:1;overflow-y:auto;padding:0 0 24px;}
+.qj-section{padding:12px 16px 0;}
+.qj-section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px;}
+.qj-fields{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-bottom:12px;}
+.qj-field{display:flex;flex-direction:column;gap:1px;}
+.qj-field label{font-size:11px;color:var(--muted);}
+.qj-field span{font-size:13px;}
+.qj-linetable{width:100%;border-collapse:collapse;font-size:12px;}
+.qj-linetable th{text-align:left;font-weight:500;color:var(--muted);padding:4px 8px 4px 0;border-bottom:1px solid var(--bord);}
+.qj-linetable td{padding:5px 8px 5px 0;border-bottom:1px solid var(--hover);}
+.qj-linetable .num{text-align:right;}
+.qj-total-row td{font-weight:600;border-top:1px solid var(--bord);border-bottom:none;padding-top:8px;}
+.qj-pending{font-size:12px;color:var(--muted);padding:8px 0;font-style:italic;}
+.qj-scrim{position:fixed;inset:0;background:rgba(0,0,0,.18);z-index:899;display:none;}
+.qj-scrim.open{display:block;}
 </style>
 </head>
 <body>
@@ -421,8 +441,15 @@ function filterQJTable(inp){
 function toggleQJDetail(tr){
   const det=tr.nextElementSibling;
   if(!det||!det.classList.contains('qjdetail'))return;
+  const tbody=tr.closest('tbody');
+  const box=tr.closest('[id]');
+  const rows=box&&box._qjRows;
+  if(rows&&window.openQJDrawer){
+    const idx=Array.from(tbody.querySelectorAll('tr.qjrow')).indexOf(tr);
+    if(idx>=0&&rows[idx]){window.openQJDrawer(rows[idx],box._qjIsQuote);return;}
+  }
   const open=det.style.display!=='none';
-  tr.closest('tbody').querySelectorAll('tr.qjdetail').forEach(d=>d.style.display='none');
+  tbody.querySelectorAll('tr.qjdetail').forEach(d=>d.style.display='none');
   if(!open)det.style.display='';
 }
 window.toggleQJDetail=toggleQJDetail;
@@ -468,6 +495,7 @@ function renderQJBox(box,data,isQuote){var _body=box.querySelector('.collapsible
       <td>${r.project||'—'}</td><td class="num">${r.total_amount?fmt.format(r.total_amount):'—'}</td>
     </tr><tr class="qjdetail" style="display:none"><td colspan="7"><div class="qjdetail-body">${det}${breakdown}</div></td></tr>`;
   }).join('');
+  box._qjRows=rows;box._qjIsQuote=isQuote;
   box.innerHTML=`<div style="padding:6px 14px 2px"><input class="srch" placeholder="Search ${label.toLowerCase()}…" style="width:100%;box-sizing:border-box" oninput="filterQJTable(this)"></div><div style="overflow-x:auto"><table class="ctab qjtable"><thead><tr><th>Date</th><th>Job #</th><th>Sales</th><th>Buyer</th><th>Customer</th><th>Project</th><th class="num">Total</th></tr></thead><tbody>${bodyRows}</tbody></table></div>`;
 }
 
@@ -497,6 +525,7 @@ function _renderMainQJRows(type,rows,dateKey,fmt){
   if(!tbody)return;
   if(!rows.length){tbody.innerHTML=`<tr><td colspan="7" class="muted" style="padding:20px;text-align:center">No records found</td></tr>`;return;}
   if(countEl)countEl.textContent=rows.length.toLocaleString()+' records';
+  tbody._qjRows=rows;tbody._qjIsQuote=(type==='quotes');
   tbody.innerHTML=rows.map(r=>{
     const d=((r[dateKey]||r.quote_date||r.job_date)||'').slice(0,10)||'—';
     const searchStr=[r.job_number,r.buyer_name,r.customer_name,r.account_name,r.project,r.po_number,r.sales_person].join(' ').toLowerCase();
@@ -513,7 +542,7 @@ function _renderMainQJRows(type,rows,dateKey,fmt){
       `<div class="qjbreakdown">${r.clamps_total?`<span>Clamps: ${fmt.format(r.clamps_total)}</span>`:''}${r.pipejacks_total?`<span>Pipe Jacks: ${fmt.format(r.pipejacks_total)}</span>`:''}${r.specialty_total?`<span>Specialty: ${fmt.format(r.specialty_total)}</span>`:''}</div>`:'';
     return `<tr class="qjrow" onclick="toggleQJDetail(this)" style="cursor:pointer" data-search="${searchStr}"><td>${d}</td><td>${r.job_number||'—'}</td><td>${r.sales_person||'—'}</td><td>${r.buyer_name||'—'}</td><td>${r.customer_name||'—'}</td><td>${r.project||'—'}</td><td class="num">${r.total_amount?fmt.format(r.total_amount):'—'}</td></tr><tr class="qjdetail" style="display:none"><td colspan="7"><div class="qjdetail-body">${det}${breakdown}</div></td></tr>`;
   }).join('');
-}
+  }
 function filterMainQJTable(inp,type){
   const tbody=document.getElementById(type+'-body');
   if(!tbody)return;
@@ -826,10 +855,10 @@ function openNewAccount(onCreated){
     if(!body.name){document.getElementById('na_name').focus();return;}
     try{const r=await EZ.api('/accounts',{method:'POST',body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
       if(!r.ok){toast(typeof j.detail==='string'?j.detail:'Could not add the company');return;}
-      const a=j.account;const newIdx=ACC.length;K.a.push(a[0]);IX.a.set(a[0],newIdx);
-      ACC.push([a[1],a[2]||'',a[3]!=null&&IX.a.has(a[3])?IX.a.get(a[3]):-1,a[4]!=null&&IX.a.has(a[4])?IX.a.get(a[4]):-1,a[5]||0,a[6]||0,a[7]||0,a[8]||'',a[9]||'',a[10]||'',a[11]||'',a[12]||'',a[13]||'']);
-      conByAcct[newIdx]=[];close();toast('Company added');
-      if(onCreated)onCreated(newIdx,a[0]);else{S.view='a';S.sel.a=newIdx;render();}
+      const a=j.account;const _ACC=window.__CON?ACC:ACC;const _K=window.__K||{a:[]};const _IX=window.__IX||{a:new Map()};const _cba=window.__conByAcct||conByAcct;const _S=window.__S||S;const _r=window.render||render;const newIdx=ACC.length;_K.a.push(a[0]);_IX.a.set(a[0],newIdx);
+      ACC.push([a[1],a[2]||'',a[3]!=null&&_IX.a.has(a[3])?_IX.a.get(a[3]):-1,a[4]!=null&&_IX.a.has(a[4])?_IX.a.get(a[4]):-1,a[5]||0,a[6]||0,a[7]||0,a[8]||'',a[9]||'',a[10]||'',a[11]||'',a[12]||'',a[13]||'']);
+      _cba[newIdx]=[];close();toast('Company added');
+      if(onCreated)onCreated(newIdx,a[0]);else{_S.view='a';_S.sel.a=newIdx;_r();}
     }catch(e){if(!(e&&e.code===401))toast('No connection. Could not add the company.');}};
 }
 /* ---------- new contact ---------- */
@@ -1168,6 +1197,33 @@ function renderModal(){
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal&&S.modal.mode==='view')closeModal();});
 function confirmOut(){toast(outbox.length+' appointment(s) still waiting to sync. Reconnect first, then sign out.');return false;}
 let tt;function toast(msg){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);}t.textContent=msg;clearTimeout(tt);tt=setTimeout(()=>t.remove(),2600);}
+
+function openQJDrawer(r,isQuote){
+  let scrim=document.getElementById('qjscrim');
+  if(!scrim){scrim=document.createElement('div');scrim.id='qjscrim';scrim.className='qj-scrim';document.body.appendChild(scrim);}
+  let drawer=document.getElementById('qjdrawer');
+  if(!drawer){drawer=document.createElement('div');drawer.id='qjdrawer';drawer.className='qj-drawer';document.body.appendChild(drawer);}
+  const fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:0});
+  const fmtD=s=>(s||'').slice(0,10)||'—';
+  const fv=(label,val)=>val?`<div class="qj-field"><label>${label}</label><span>${val}</span></div>`:'';
+  const type=isQuote?'Quote':'Job';
+  const dateLabel=isQuote?'Quote Date':'Job Date';
+  const dateVal=fmtD(isQuote?r.quote_date:r.job_date);
+  const hasClamps=r.clamps_total>0;
+  const hasPJ=r.pipejacks_total>0;
+  const hasSpec=r.specialty_total>0;
+  const sectionTable=(title,total)=>`<div class="qj-section" style="border-top:1px solid var(--bord);padding-top:14px;margin-top:4px;"><div class="qj-section-title">${title}</div><table class="qj-linetable"><thead><tr><th>Qty</th><th>Description</th><th class="num">Price</th></tr></thead><tbody><tr><td colspan="3" class="qj-pending">Line items available after live server sync</td></tr></tbody><tfoot><tr class="qj-total-row"><td colspan="2">Section total</td><td class="num">${fmt.format(total)}</td></tr></tfoot></table></div>`;
+  drawer.innerHTML=`<div class="qj-drawer-head"><div><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">${type} · ${r.job_number||'—'}</div><h3>${r.project||r.customer_name||'—'}</h3></div><button class="btn icon" id="qjdrawer_x" aria-label="Close">&#x2715;</button></div><div class="qj-drawer-body"><div class="qj-section" style="padding-top:14px;"><div class="qj-fields">${fv('Account',r.customer_name||r.account_name)}${fv(dateLabel,dateVal)}${fv('Sales',r.sales_person)}${fv('Buyer',r.buyer_name)}${fv('Status',r.job_status)}${fv('End user ref',r.enduser_ref)}${fv('PO #',r.po_number)}${fv('Invoice #',r.invoice_number)}${fv('Invoice date',fmtD(r.invoice_date))}${fv('Shipped',fmtD(r.date_shipped))}${fv('Terms',r.billing_terms)}${(r.billing_address||r.billing_city)?`<div class="qj-field" style="grid-column:1/-1"><label>Ship to</label><span>${[r.billing_address,r.billing_city,r.billing_state,r.billing_zip].filter(Boolean).join(', ')}</span></div>`:''}</div></div>${hasClamps?sectionTable('Pipe Clamps',r.clamps_total):''}${hasPJ?sectionTable('Pipe Jacks',r.pipejacks_total):''}${hasSpec?sectionTable('Structural / Specialty',r.specialty_total):''}${!hasClamps&&!hasPJ&&!hasSpec?'<div class="qj-section qj-pending" style="padding-top:14px;">No section totals for this '+type.toLowerCase()+'.</div>':''}<div class="qj-section" style="border-top:1px solid var(--bord);padding-top:14px;margin-top:4px;"><div class="qj-fields">${fv('Total',r.total_amount?fmt.format(r.total_amount):null)}</div></div></div>`;
+  document.getElementById('qjdrawer_x').onclick=closeQJDrawer;
+  scrim.onclick=closeQJDrawer;
+  requestAnimationFrame(()=>{drawer.classList.add('open');scrim.classList.add('open');});
+}
+function closeQJDrawer(){
+  const d=document.getElementById('qjdrawer');const s=document.getElementById('qjscrim');
+  if(d)d.classList.remove('open');if(s)s.classList.remove('open');
+}
+window.openQJDrawer=openQJDrawer;
+window.closeQJDrawer=closeQJDrawer;
 
 window.openNewContact=openNewContact;
 window.openNewAccount=openNewAccount;
