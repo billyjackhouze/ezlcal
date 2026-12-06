@@ -121,7 +121,7 @@ def bootstrap(response: Response, if_none_match: str = Header(default=""), u: di
             " ORDER BY a.name"
         ).fetchall()
         con = c.execute(
-            "SELECT id,name,account_id,title,email,phone_direct,phone_mobile,address,city,state,zip,linkedin,work_remote,active"
+            "SELECT id,name,account_id,title,email,phone_direct,phone_mobile,address,city,state,zip,linkedin,work_remote,active,website"
             " FROM contacts ORDER BY name"
         ).fetchall()
         stf = c.execute("SELECT id,name,dept FROM staff WHERE active ORDER BY name").fetchall()
@@ -139,7 +139,7 @@ def bootstrap(response: Response, if_none_match: str = Header(default=""), u: di
             for a in acc
         ],
         "contacts": [[x["id"], x["name"], x["account_id"], x["title"], x["email"], x["phone_direct"], x["phone_mobile"],
-                      x["address"], x["city"], x["state"], x["zip"], x["linkedin"], x["work_remote"], x["active"]] for x in con],
+                      x["address"], x["city"], x["state"], x["zip"], x["linkedin"], x["work_remote"], x["active"], x["website"] or ""] for x in con],
         "staff": [[s["id"], s["name"], s["dept"]] for s in stf],
         "links": [[l["contact_id"], l["account_id"], float(l["sales_ytd"]), float(l["sales_py"]), float(l["quotes_ytd"])] for l in lnk],
         "offices": [[o["id"], o["account_id"], o["office_type"], o["address"], o["city"], o["state"], o["zip"], o["phone"],
@@ -294,7 +294,7 @@ def create_contact(body: ContactIn, u: dict = Depends(current_user)):
 @app.put("/api/contacts/{contact_id}")
 def update_contact(contact_id: str, body: dict, u: dict = Depends(current_user)):
     allowed = {"name_first","name_last","title","email","phone_mobile","phone_direct",
-               "linkedin","address","city","state","zip","work_remote"}
+               "linkedin","website","address","city","state","zip","work_remote","account_id"}
     updates = {k: v for k, v in body.items() if k in allowed}
     if not updates:
         raise HTTPException(400, "No valid fields")

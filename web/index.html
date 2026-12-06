@@ -276,7 +276,7 @@ async function start(){
   const toServer=e=>({id:e.id,title:e.title,date:e.date,time:e.time||'',end:e.end||'',endDate:e.endDate||'',cat:e.cat||'',loc:e.loc||'',notes:e.notes||'',deleted:!!e.deleted,updatedAt:e.updatedAt,att:(e.att||[]).map(([t,i])=>[t,K[t][i]])});
   const D={
     accounts:boot.accounts.map(a=>[a[1],a[2]||'',a[3]!=null&&IX.a.has(a[3])?IX.a.get(a[3]):-1,a[4]!=null&&IX.a.has(a[4])?IX.a.get(a[4]):-1,a[5]||0,a[6]||0,a[7]||0,a[8]||'',a[9]||'',a[10]||'',a[11]||'',a[12]||'',a[13]||'']),
-    contacts:boot.contacts.map(c=>[c[1],c[2]!=null&&IX.a.has(c[2])?IX.a.get(c[2]):-1,c[3]||'',c[4]||'',c[5]||'',c[6]||'',c[7]||'',c[8]||'',c[9]||'',c[10]||'',c[11]||'',!!c[12],c[13]!==false]),
+    contacts:boot.contacts.map(c=>[c[1],c[2]!=null&&IX.a.has(c[2])?IX.a.get(c[2]):-1,c[3]||'',c[4]||'',c[5]||'',c[6]||'',c[7]||'',c[8]||'',c[9]||'',c[10]||'',c[11]||'',!!c[12],c[13]!==false,c[14]||'']),
     links:(boot.links||[]).map(l=>[IX.c.has(String(l[0]))?IX.c.get(String(l[0])):-1,IX.a.has(l[1])?IX.a.get(l[1]):-1,l[2]||0,l[3]||0,l[4]||0]).filter(l=>l[0]>=0&&l[1]>=0),
     offices:(boot.offices||[]).map(o=>({id:o[0],a:IX.a.has(o[1])?IX.a.get(o[1]):-1,type:o[2]||'',address:o[3]||'',city:o[4]||'',state:o[5]||'',zip:o[6]||'',phone:o[7]||'',email:o[8]||'',notes:o[9]||'',source:o[10]||'web'})).filter(o=>o.a>=0),
     staff:boot.staff.map(s=>[s[1],s[2]||'',s[0]||'',s[3]||'']),
@@ -788,6 +788,7 @@ function detailHtml(k,i){
       <dt>mobile</dt><dd>${tel(c[5])}</dd><dt>direct</dt><dd>${tel(c[4])}</dd>
       <dt>email</dt><dd>${c[3]?`<a href="mailto:${esc(c[3])}">${esc(c[3])}</a>`:'—'}</dd>
       ${addr?`<dt>work</dt><dd>${addr}</dd>`:''}${c[10]?`<dt>LinkedIn</dt><dd><a target="_blank" rel="noopener" href="${esc(/^https?:/.test(c[10])?c[10]:'https://'+c[10])}">Profile</a></dd>`:''}
+      ${c[13]?`<dt>Website</dt><dd><a target="_blank" rel="noopener" href="${esc(/^https?:/.test(c[13])?c[13]:'https://'+c[13])}">${esc(c[13])}</a></dd>`:''}
       <dt>appointments</dt><dd>${evs.length}</dd></dl>
       ${accts.length?`<div class="box"><div class="boxhead"><b>Accounts</b><span class="muted">${accts.length}</span><span class="spacer"></span><span class="muted" style="font-size:12px;width:86px;text-align:right">Sales YTD</span><span class="muted" style="font-size:12px;width:86px;text-align:right">Prior yr</span></div>
         ${accts.map(a=>{const L=linkBy[a+':'+i];return `<div class="frow"><button class="linkbtn" data-goto="a:${a}" style="flex:1;min-width:0">${esc(ACC[a][0])}${a===c[1]?' <span class="muted">(current)</span>':''}</button><span class="num" style="width:86px">${L&&L[2]?money(L[2]):'—'}</span><span class="num" style="width:86px">${L&&L[3]?money(L[3]):'—'}</span></div>`;}).join('')}</div>`:''}
@@ -1347,6 +1348,13 @@ function openEditContact(ci){
       <label class="l" for="ec_direct">Direct</label><input type="text" id="ec_direct" inputmode="tel" value="${esc(c[4]||'')}">
       <label class="l" for="ec_email">Email</label><input type="text" id="ec_email" inputmode="email" value="${esc(c[3]||'')}">
       <label class="l" for="ec_linkedin">LinkedIn</label><input type="text" id="ec_linkedin" placeholder="linkedin.com/in/name" value="${esc(c[10]||'')}">
+      <label class="l" for="ec_website">Website</label><input type="text" id="ec_website" placeholder="company.com" value="${esc(c[13]||'')}">
+      <label class="l">Account</label>
+      <div style="position:relative">
+        <input type="text" id="ec_aq" placeholder="${acctIdx>=0?esc(ACC[acctIdx][0]):'Search to assign an account'}" autocomplete="off">
+        <div id="ec_ares" style="position:absolute;left:0;right:0;background:var(--bg);border:1px solid var(--bord);border-radius:4px;z-index:10;display:none;max-height:160px;overflow-y:auto"></div>
+      </div>
+      <div id="ec_achip" style="margin-top:4px">${acctIdx>=0?`<span class="chip a" style="font-size:12px;display:inline-flex;align-items:center;gap:6px">${esc(ACC[acctIdx][0])}<button type="button" style="background:none;border:none;cursor:pointer;padding:0;font-size:14px" id="ec_aclr">&#x2715;</button></span>`:''}</div>
       <label class="l" for="ec_addr">Address</label><input type="text" id="ec_addr" value="${esc(c[6]||'')}">
       <label class="l">City / ST / Zip</label><div style="display:flex;gap:8px">
         <input type="text" id="ec_city" value="${esc(c[7]||'')}" placeholder="City" style="flex:1;min-width:0">
@@ -1362,6 +1370,23 @@ function openEditContact(ci){
   document.getElementById('ec_cancel').onclick=close;
   m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target===ev.currentTarget)close();};
   setTimeout(()=>{const n=document.getElementById('ec_first');if(n)n.focus();},30);
+  let _ecAcctIdx=acctIdx;
+  const ecAq=document.getElementById('ec_aq');
+  const ecAres=document.getElementById('ec_ares');
+  const ecAchip=document.getElementById('ec_achip');
+  const setEcAcct=(idx)=>{_ecAcctIdx=idx;ecAq.value='';ecAres.style.display='none';
+    ecAchip.innerHTML=idx>=0?`<span class="chip a" style="font-size:12px;display:inline-flex;align-items:center;gap:6px">${esc(ACC[idx][0])}<button type="button" style="background:none;border:none;cursor:pointer;padding:0;font-size:14px" id="ec_aclr2">&#x2715;</button></span>`:'';
+    const clr2=document.getElementById('ec_aclr2');if(clr2)clr2.onclick=()=>setEcAcct(-1);
+  };
+  const clrBtn=document.getElementById('ec_aclr');if(clrBtn)clrBtn.onclick=()=>setEcAcct(-1);
+  if(ecAq)ecAq.oninput=()=>{
+    const q=ecAq.value.trim().toLowerCase();
+    if(q.length<2){ecAres.style.display='none';return;}
+    const hits=ACC.map((a,i)=>({i,n:a[0]})).filter(x=>x.n.toLowerCase().includes(q)).slice(0,8);
+    ecAres.innerHTML=hits.map(x=>`<button type="button" style="display:block;width:100%;text-align:left;padding:7px 10px;background:none;border:none;border-bottom:1px solid var(--hover);cursor:pointer;font-size:13px" data-ai="${x.i}">${esc(x.n)}</button>`).join('');
+    ecAres.querySelectorAll('button').forEach(b=>b.onclick=()=>setEcAcct(+b.dataset.ai));
+    ecAres.style.display=hits.length?'block':'none';
+  };
   m.querySelector('form').onsubmit=async e=>{e.preventDefault();
     const first=document.getElementById('ec_first').value.trim();
     const last=document.getElementById('ec_last').value.trim();
@@ -1373,7 +1398,9 @@ function openEditContact(ci){
       email:document.getElementById('ec_email').value.trim(),
       phone_mobile:document.getElementById('ec_mobile').value.trim(),
       phone_direct:document.getElementById('ec_direct').value.trim(),
+      account_id:_ecAcctIdx>=0&&window.__accIds?window.__accIds[_ecAcctIdx]:null,
       linkedin:document.getElementById('ec_linkedin').value.trim(),
+      website:document.getElementById('ec_website').value.trim(),
       address:document.getElementById('ec_addr').value.trim(),
       city:document.getElementById('ec_city').value.trim(),
       state:document.getElementById('ec_state').value.trim(),
@@ -1390,7 +1417,7 @@ function openEditContact(ci){
       CON[ci][0]=full;CON[ci][2]=body.title;CON[ci][3]=body.email;
       CON[ci][4]=body.phone_direct;CON[ci][5]=body.phone_mobile;
       CON[ci][6]=body.address;CON[ci][7]=body.city;CON[ci][8]=body.state;
-      CON[ci][9]=body.zip;CON[ci][10]=body.linkedin;CON[ci][11]=body.work_remote;
+      CON[ci][9]=body.zip;CON[ci][10]=body.linkedin;CON[ci][11]=body.work_remote;CON[ci][13]=body.website||'';
       close();toast('Contact saved');
       if(window.render)window.render();
     }catch(e){if(!(e&&e.code===401))toast('No connection. Could not save.');}
