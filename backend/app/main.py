@@ -224,6 +224,31 @@ def create_account(body: AccountIn, u: dict = Depends(current_user)):
                                      body.state.strip(), body.zip.strip(), body.homepage.strip()]}
 
 
+@app.patch("/api/accounts/{account_id}")
+def update_account(account_id: str, body: dict, u: dict = Depends(current_user)):
+    allowed = {"parent_id", "root_id", "name", "types", "address", "city", "state", "zip", "homepage"}
+    updates = {k: v for k, v in body.items() if k in allowed}
+    if not updates:
+        raise HTTPException(400, "No valid fields")
+    # If setting parent_id, also derive root_id
+    if "parent_id" in updates:
+        pid = updates["parent_id"]
+        with pool.connection() as c:
+            if pid:
+                # Walk up to find root
+                root = c.execute(
+                    "SELECT COALESCE(root_id, id) FROM accounts WHERE id=%s", (pid,)
+                ).fetchone()
+                updates["root_id"] = root[0] if root else pid
+            else:
+                updates["root_id"] = None
+                updates["parent_id"] = None
+    sets = ", ".join(f"{k}=%s" for k in updates) + ", updated_at=now()"
+    vals = list(updates.values()) + [account_id]
+    with pool.connection() as c, c.transaction():
+        c.execute(f"UPDATE accounts SET {sets} WHERE id=%s", vals)
+    return {"ok": True}
+
 # ---------- contact creation ----------
 class ContactIn(BaseModel):
     name_first: str
@@ -265,6 +290,26 @@ def create_contact(body: ContactIn, u: dict = Depends(current_user)):
                                      body.email.strip(), body.phone_direct.strip(),
                                      body.phone_mobile.strip(), "", "", "", "", "", False, True]}
 
+
+@app.put("/api/contacts/{contact_id}")
+def update_contact(contact_id: str, body: dict, u: dict = Depends(current_user)):
+    allowed = {"name_first","name_last","title","email","phone_mobile","phone_direct",
+               "linkedin","address","city","state","zip","work_remote"}
+    updates = {k: v for k, v in body.items() if k in allowed}
+    if not updates:
+        raise HTTPException(400, "No valid fields")
+    # Build full name
+    first = updates.pop("name_first", "").strip()[:200]
+    last = updates.pop("name_last", "").strip()[:200]
+    if first or last:
+        updates["name"] = (first + " " + last).strip()[:300]
+    sets = ", ".join(f"{k}=%s" for k in updates) + ", updated_at=now()"
+    vals = list(updates.values()) + [contact_id]
+    with pool.connection() as c, c.transaction():
+        rows = c.execute(f"UPDATE contacts SET {sets} WHERE id=%s RETURNING id", vals).fetchone()
+        if not rows:
+            raise HTTPException(404, "Contact not found")
+    return {"ok": True}
 
 # ---------- events ----------
 class EventIn(BaseModel):
