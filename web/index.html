@@ -275,10 +275,10 @@ async function start(){
   const fromServer=e=>({id:e.id,title:e.title,date:e.date,time:e.time||'',end:e.end||'',endDate:e.endDate||'',allDay:!e.time,cat:e.cat||'',loc:e.loc||'',notes:e.notes||'',deleted:!!e.deleted,att:toIdx(e.att),updatedAt:e.updatedAt,updatedBy:e.updatedBy,createdBy:e.createdBy||''});
   const toServer=e=>({id:e.id,title:e.title,date:e.date,time:e.time||'',end:e.end||'',endDate:e.endDate||'',cat:e.cat||'',loc:e.loc||'',notes:e.notes||'',deleted:!!e.deleted,updatedAt:e.updatedAt,att:(e.att||[]).map(([t,i])=>[t,K[t][i]])});
   const D={
-    accounts:boot.accounts.map(a=>[a[1],a[2]||'',a[3]!=null&&IX.a.has(a[3])?IX.a.get(a[3]):-1,a[4]!=null&&IX.a.has(a[4])?IX.a.get(a[4]):-1,a[5]||0,a[6]||0,a[7]||0,a[8]||'',a[9]||'',a[10]||'',a[11]||'',a[12]||'',a[13]||'']),
-    contacts:boot.contacts.map(c=>[c[1],c[2]!=null&&IX.a.has(c[2])?IX.a.get(c[2]):-1,c[3]||'',c[4]||'',c[5]||'',c[6]||'',c[7]||'',c[8]||'',c[9]||'',c[10]||'',c[11]||'',!!c[12],c[13]!==false,c[14]||'']),
+    accounts:boot.accounts.map(a=>[a[1],a[2]||'',a[3]!=null&&IX.a.has(a[3])?IX.a.get(a[3]):-1,a[4]!=null&&IX.a.has(a[4])?IX.a.get(a[4]):-1,a[5]||0,a[6]||0,a[7]||0,a[8]||'',a[9]||'',a[10]||'',a[11]||'',a[12]||'',a[13]||'',a[14]||'']),
+    contacts:boot.contacts.map(c=>[c[1],c[2]!=null&&IX.a.has(c[2])?IX.a.get(c[2]):-1,c[3]||'',c[4]||'',c[5]||'',c[6]||'',c[7]||'',c[8]||'',c[9]||'',c[10]||'',c[11]||'',!!c[12],c[13]!==false,c[14]||'',c[15]||'']),
     links:(boot.links||[]).map(l=>[IX.c.has(String(l[0]))?IX.c.get(String(l[0])):-1,IX.a.has(l[1])?IX.a.get(l[1]):-1,l[2]||0,l[3]||0,l[4]||0]).filter(l=>l[0]>=0&&l[1]>=0),
-    offices:(boot.offices||[]).map(o=>({id:o[0],a:IX.a.has(o[1])?IX.a.get(o[1]):-1,type:o[2]||'',address:o[3]||'',city:o[4]||'',state:o[5]||'',zip:o[6]||'',phone:o[7]||'',email:o[8]||'',notes:o[9]||'',source:o[10]||'web'})).filter(o=>o.a>=0),
+    offices:(boot.offices||[]).map(o=>({id:o[0],a:IX.a.has(o[1])?IX.a.get(o[1]):-1,type:o[2]||'',address:o[3]||'',city:o[4]||'',state:o[5]||'',zip:o[6]||'',phone:o[7]||'',email:o[8]||'',notes:o[9]||'',source:o[10]||'web',contactId:o[11]||null})).filter(o=>o.a>=0),
     staff:boot.staff.map(s=>[s[1],s[2]||'',s[0]||'',s[3]||'']),
     events:Object.values(raw).map(fromServer)
   };
@@ -770,7 +770,7 @@ function detailHtml(k,i){
       <div class="acctOffices"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1">Offices</b><button class="btn" data-office="new:${i}">+ Add office</button></div>
         ${offs.length?offs.map(officeCard).join(''):'<div class="muted" style="font-size:12.5px;padding:8px 0">No offices yet. Add the HQ, accounting or sales office addresses here.</div>'}</div></div>
       <div class="box" id="cbox_${i}"><div class="boxhead collapsible" onclick="toggleBox('cbox_'+${i})"><b>Contacts</b><span class="muted">${people.length}</span><span class="spacer"></span><button class="btn" style="height:26px;padding:0 9px;font-size:12px" onclick="event.stopPropagation();openNewContact(${i})">+ Add contact</button><span class="collapse-chevron">&#9662;</span></div><div class="collapsible-body" style="overflow-x:auto"><table class="ctab"><thead><tr><th>Name</th><th>Mobile</th><th>Direct</th><th>Email</th><th class="num">Sales YTD</th><th class="num">Prior yr</th><th class="num">Quotes YTD</th></tr></thead><tbody>
-        ${people.map(c=>{const C=CON[c],L=linkBy[i+':'+c];return `<tr class="${C[12]?'':'inactive'}"><td><button class="linkbtn" data-goto="c:${c}"><b>${esc(C[0])}</b></button>${C[2]?`<div class="muted" style="font-size:12px">${esc(C[2])}</div>`:''}</td><td>${tel(C[5])}</td><td>${tel(C[4])}</td><td>${C[3]?`<a href="mailto:${esc(C[3])}">${esc(C[3])}</a>`:''}</td><td class="num">${L&&L[2]?money(L[2]):''}</td><td class="num">${L&&L[3]?money(L[3]):''}</td><td class="num">${L&&L[4]?money(L[4]):''}</td></tr>`;}).join('')}</tbody></table></div></div></div>
+        ${people.map(c=>{const C=CON[c],L=linkBy[i+':'+c];return `<tr class="${C[12]?'':'inactive'}"><td><button class="linkbtn" data-goto="c:${c}"><b>${esc(C[0])}</b></button>${C[2]?`<div class="muted" style="font-size:12px">${esc(C[2])}</div>`:''}${ACC[i][13]&&window.__K&&ACC[i][13]===window.__K.c[c]?'<span title="Primary contact" style="color:var(--accent);font-size:13px">★</span>':'<button type="button" class="linkbtn" style="font-size:11px;color:var(--muted)" onclick="setPrimaryContact('+i+','+c+')" title="Set as primary">☆</button>'}</td><td>${tel(C[5])}</td><td>${tel(C[4])}</td><td>${C[3]?`<a href="mailto:${esc(C[3])}">${esc(C[3])}</a>`:''}</td><td class="num">${L&&L[2]?money(L[2]):''}</td><td class="num">${L&&L[3]?money(L[3]):''}</td><td class="num">${L&&L[4]?money(L[4]):''}</td></tr>`;}).join('')}</tbody></table></div></div></div>
       <div class="box" id="qbox_${i}"><div class="boxhead collapsible" onclick="toggleBox('qbox_'+${i})"><b>Quotes</b><span class="spacer"></span><span class="collapse-chevron">&#9662;</span></div><div class="collapsible-body empty muted" style="font-size:12px;padding:12px 16px">Loading…</div></div><div class="box" id="jbox_${i}"><div class="boxhead collapsible" onclick="toggleBox('jbox_'+${i})"><b>Jobs</b><span class="spacer"></span><span class="collapse-chevron">&#9662;</span></div><div class="collapsible-body empty muted" style="font-size:12px;padding:12px 16px">Loading…</div></div>
     ${fam.length>1?`<div class="box" id="fambox_${i}"><div class="boxhead collapsible" onclick="toggleBox('fambox_'+${i})"><b>Company family</b><span class="muted">parent, children and grandchildren</span><span class="spacer"></span><span class="muted" style="font-size:12px;width:86px;text-align:right">Sales YTD</span><span class="muted" style="font-size:12px;width:92px;text-align:right">Last order</span><span class="collapse-chevron">&#9662;</span></div>
         <div class="collapsible-body" style="max-height:320px;overflow:auto">${fam.map(([n,d])=>`<div class="frow" style="${n===i?'background:var(--btnOn)':''}"><span style="width:${d*16}px;flex:0 0 ${d*16}px"></span><span class="muted" style="width:14px">${d?'└':'◆'}</span><button class="linkbtn" data-goto="a:${n}" style="flex:1;min-width:0;${d?'':'font-weight:600'}">${esc(ACC[n][0])}</button><span class="num" style="width:86px">${money(ACC[n][4])}</span><span class="num muted" style="width:92px">${ACC[n][7]?fmtDate(ACC[n][7]):'—'}</span></div>`).join('')}</div></div>`:''}
@@ -789,7 +789,9 @@ function detailHtml(k,i){
       <dt>email</dt><dd>${c[3]?`<a href="mailto:${esc(c[3])}">${esc(c[3])}</a>`:'—'}</dd>
       ${addr?`<dt>work</dt><dd>${addr}</dd>`:''}${c[10]?`<dt>LinkedIn</dt><dd><a target="_blank" rel="noopener" href="${esc(/^https?:/.test(c[10])?c[10]:'https://'+c[10])}">Profile</a></dd>`:''}
       ${c[13]?`<dt>Website</dt><dd><a target="_blank" rel="noopener" href="${esc(/^https?:/.test(c[13])?c[13]:'https://'+c[13])}">${esc(c[13])}</a></dd>`:''}
-      <dt>appointments</dt><dd>${evs.length}</dd></dl>
+      <dt>appointments</dt><dd>${evs.length}</dd>
+      ${(()=>{const _cid=window.__K&&window.__K.c[i];const myOff=OFF.filter(o=>!o.deleted&&o.contactId&&o.contactId===_cid);return myOff.length?`<dt>office</dt><dd>${myOff.map(o=>`${esc(o.type)}: ${esc([o.address,o.city,o.state].filter(Boolean).join(', '))}`).join('<br>')}</dd>`:''})()}
+      </dl>
       ${accts.length?`<div class="box"><div class="boxhead"><b>Accounts</b><span class="muted">${accts.length}</span><span class="spacer"></span><span class="muted" style="font-size:12px;width:86px;text-align:right">Sales YTD</span><span class="muted" style="font-size:12px;width:86px;text-align:right">Prior yr</span></div>
         ${accts.map(a=>{const L=linkBy[a+':'+i];return `<div class="frow"><button class="linkbtn" data-goto="a:${a}" style="flex:1;min-width:0">${esc(ACC[a][0])}${a===c[1]?' <span class="muted">(current)</span>':''}</button><span class="num" style="width:86px">${L&&L[2]?money(L[2]):'—'}</span><span class="num" style="width:86px">${L&&L[3]?money(L[3]):'—'}</span></div>`;}).join('')}</div>`:''}
       <div class="box" id="cqbox_${i}"><div class="boxhead collapsible" onclick="toggleBox('cqbox_${i}')"><b>Quotes</b><span class="spacer"></span><span class="collapse-chevron">&#9662;</span></div><div class="collapsible-body empty muted" style="font-size:12px;padding:12px 16px">Loading…</div></div><div class="box" id="cjbox_${i}"><div class="boxhead collapsible" onclick="toggleBox('cjbox_${i}')"><b>Jobs</b><span class="spacer"></span><span class="collapse-chevron">&#9662;</span></div><div class="collapsible-body empty muted" style="font-size:12px;padding:12px 16px">Loading…</div></div></section><aside class="activity pane"><b>All activity</b>${timeline(evs)}</aside>`;
@@ -919,7 +921,7 @@ function openNewContact(preAcctIdx,onCreated){
 
 
 /* ---------- map ---------- */
-let _mapInst=null, _mapData=null, _mapMode='nearby', _mapFamily=-1;
+let _mapInst=null, _mapData=null, _mapMode='nearby', _mapFamily=-1, _mapTypeFilter=new Set();
 const CAT_COLOR={'C':'#2f8f3a','U':'#2f6fde','G':'#d4721c','CU':'#1c7c74','CG':'#7d4fc4','UG':'#b5487a','CUG':'#5f6b7a','':'#5f6b7a'};
 function acctColor(types){return CAT_COLOR[types]||'#5f6b7a';}
 function renderMap(main){
@@ -963,6 +965,12 @@ function drawPins(map){
   } else {
     if(title)title.textContent='All offices ('+offices.length+')';
   }
+  if(_mapTypeFilter.size>0){
+    offices=offices.filter(o=>{
+      const t=o.types||'';
+      return [..._mapTypeFilter].some(f=>f==='C'?t.includes('C'):f==='U'?t.includes('U'):f==='G'?t.includes('G'):true);
+    });
+  }
   offices.forEach(o=>addPin(map,o));
   fitMap(map,offices);
 }
@@ -991,24 +999,44 @@ function toggleLegend(){
   if(existing){existing.remove();_legendVisible=false;return;}
   _legendVisible=true;
   const el=document.createElement('div');el.className='legend';
-  el.innerHTML=`<b>Map pins</b>
-    <div class="li"><span class="sw" style="background:#2f8f3a"></span>Customer</div>
-    <div class="li"><span class="sw" style="background:#2f6fde"></span>End user</div>
-    <div class="li"><span class="sw" style="background:#d4721c"></span>Engineering</div>
-    <div class="li"><span class="sw" style="background:#1c7c74"></span>Customer + End user</div>
-    <div class="li"><span class="sw" style="background:#7d4fc4"></span>Customer + Engineering</div>
+  const filters=[['C','Customer','#2f8f3a'],['U','End user','#2f6fde'],['G','Engineering','#d4721c']];
+  const renderLegend=()=>{
+    el.innerHTML=`<b>Filter by type</b>
+    ${filters.map(([k,label,color])=>`<div class="li" style="cursor:pointer;user-select:none;opacity:${_mapTypeFilter.size===0||_mapTypeFilter.has(k)?1:0.4}" onclick="toggleMapFilter('${k}')">
+      <span class="sw" style="background:${color};outline:${_mapTypeFilter.has(k)?'2px solid #000':'none'};outline-offset:1px"></span>${label}${_mapTypeFilter.has(k)?' ✓':''}
+    </div>`).join('')}
+    <div class="li" style="cursor:pointer;font-size:11px;color:var(--accent);margin-top:4px" onclick="toggleMapFilter('')">Clear filter</div>
     <b style="margin-top:10px;display:block">Appointment colors</b>
     <div class="li"><span class="bar" style="background:#e53935"></span>Trey Palmer</div>
     <div class="li"><span class="bar" style="background:#2e7d32"></span>Tim Green</div>
     <div class="li"><span class="bar" style="background:#1565c0"></span>Jesse Goodwin</div>
     <div class="li"><span class="bar" style="background:#00796b"></span>Joseph Vela</div>
-    <div class="li"><span class="bar" style="background:#5f6b7a"></span>Other staff</div>
-    <div class="li"></div>
-    <b style="margin-top:10px;display:block">Account list</b>
-    <div class="li"><span style="width:4px;height:14px;background:#2f8f3a;border-radius:2px;flex:0 0 4px"></span>Has appointments</div>
-    <div class="li"><span style="width:4px;height:14px;background:var(--line);border-radius:2px;flex:0 0 4px"></span>No appointments yet</div>`;
+    <div class="li"><span class="bar" style="background:#5f6b7a"></span>Other staff</div>`;
+  };
+  renderLegend();
   document.querySelector('main').appendChild(el);
 }
+function toggleMapFilter(type){
+  if(!type){_mapTypeFilter.clear();}
+  else if(_mapTypeFilter.has(type)){_mapTypeFilter.delete(type);}
+  else{_mapTypeFilter.add(type);}
+  // Re-render legend
+  const el=document.querySelector('.legend');
+  if(el){const filters=[['C','Customer','#2f8f3a'],['U','End user','#2f6fde'],['G','Engineering','#d4721c']];
+    el.innerHTML=`<b>Filter by type</b>
+    ${filters.map(([k,label,color])=>`<div class="li" style="cursor:pointer;user-select:none;opacity:${_mapTypeFilter.size===0||_mapTypeFilter.has(k)?1:0.4}" onclick="toggleMapFilter('${k}')">
+      <span class="sw" style="background:${color};outline:${_mapTypeFilter.has(k)?'2px solid #000':'none'};outline-offset:1px"></span>${label}${_mapTypeFilter.has(k)?' ✓':''}
+    </div>`).join('')}
+    <div class="li" style="cursor:pointer;font-size:11px;color:var(--accent);margin-top:4px" onclick="toggleMapFilter('')">Clear filter</div>
+    <b style="margin-top:10px;display:block">Appointment colors</b>
+    <div class="li"><span class="bar" style="background:#e53935"></span>Trey Palmer</div>
+    <div class="li"><span class="bar" style="background:#2e7d32"></span>Tim Green</div>
+    <div class="li"><span class="bar" style="background:#1565c0"></span>Jesse Goodwin</div>
+    <div class="li"><span class="bar" style="background:#00796b"></span>Joseph Vela</div>
+    <div class="li"><span class="bar" style="background:#5f6b7a"></span>Other staff</div>`;}
+  if(_mapInst)drawPins(_mapInst);
+}
+window.toggleMapFilter=toggleMapFilter;
 
 /* ---------- qj tabs ---------- */
 
@@ -1350,11 +1378,13 @@ function openEditContact(ci){
       <label class="l" for="ec_linkedin">LinkedIn</label><input type="text" id="ec_linkedin" placeholder="linkedin.com/in/name" value="${esc(c[10]||'')}">
       <label class="l" for="ec_website">Website</label><input type="text" id="ec_website" placeholder="company.com" value="${esc(c[13]||'')}">
       <label class="l">Account</label>
-      <div style="position:relative">
-        <input type="text" id="ec_aq" placeholder="${acctIdx>=0?esc(ACC[acctIdx][0]):'Search to assign an account'}" autocomplete="off">
-        <div id="ec_ares" style="position:absolute;left:0;right:0;background:var(--bg);border:1px solid var(--bord);border-radius:4px;z-index:10;display:none;max-height:160px;overflow-y:auto"></div>
+      <div>
+        <div style="position:relative">
+          <input type="text" id="ec_aq" placeholder="${acctIdx>=0?esc(ACC[acctIdx][0]):'Search to assign an account'}" autocomplete="off" style="width:100%">
+          <div id="ec_ares" style="position:absolute;left:0;right:0;background:var(--bg);border:1px solid var(--bord);border-radius:4px;z-index:10;display:none;max-height:160px;overflow-y:auto"></div>
+        </div>
+        <div id="ec_achip" style="margin-top:4px">${acctIdx>=0?`<span class="chip a" style="font-size:12px;display:inline-flex;align-items:center;gap:6px">${esc(ACC[acctIdx][0])}<button type="button" style="background:none;border:none;cursor:pointer;padding:0;font-size:14px" id="ec_aclr">&#x2715;</button></span>`:''}</div>
       </div>
-      <div id="ec_achip" style="margin-top:4px">${acctIdx>=0?`<span class="chip a" style="font-size:12px;display:inline-flex;align-items:center;gap:6px">${esc(ACC[acctIdx][0])}<button type="button" style="background:none;border:none;cursor:pointer;padding:0;font-size:14px" id="ec_aclr">&#x2715;</button></span>`:''}</div>
       <label class="l" for="ec_addr">Address</label><input type="text" id="ec_addr" value="${esc(c[6]||'')}">
       <label class="l">City / ST / Zip</label><div style="display:flex;gap:8px">
         <input type="text" id="ec_city" value="${esc(c[7]||'')}" placeholder="City" style="flex:1;min-width:0">
@@ -1362,6 +1392,13 @@ function openEditContact(ci){
         <input type="text" id="ec_zip" value="${esc(c[9]||'')}" placeholder="Zip" style="width:90px" inputmode="numeric">
       </div>
       <span></span><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ec_remote" ${c[11]?'checked':''}> Works remote</label>
+      <label class="l">Office</label>
+      <div>
+        <select id="ec_office" style="width:100%">
+          <option value="">— No office assigned —</option>
+          ${(()=>{const acctOffs=OFF.filter(o=>o.a===acctIdx||o.a===c[1]);const curOffId=OFF.find(o=>o.contactId&&window.__K&&window.__K.c[ci]&&o.contactId===window.__K.c[ci])?.id||'';return acctOffs.map(o=>`<option value="${esc(o.id)}" ${o.id===curOffId?'selected':''}>${esc(o.type)}: ${esc([o.address,o.city,o.state].filter(Boolean).join(', '))}</option>`).join('');})()}
+        </select>
+      </div>
     </div>
     <div class="foot"><button type="button" class="btn" id="ec_cancel">Cancel</button><button class="btn primary" type="submit">Save</button></div>
   </form></div>`;
@@ -1418,12 +1455,39 @@ function openEditContact(ci){
       CON[ci][4]=body.phone_direct;CON[ci][5]=body.phone_mobile;
       CON[ci][6]=body.address;CON[ci][7]=body.city;CON[ci][8]=body.state;
       CON[ci][9]=body.zip;CON[ci][10]=body.linkedin;CON[ci][11]=body.work_remote;CON[ci][13]=body.website||'';
+      // Save office assignment
+      const offSel=document.getElementById('ec_office');
+      if(offSel){
+        const newOffId=offSel.value;
+        const _cid=window.__K?window.__K.c[ci]:null;
+        // Unlink old office if any
+        const oldOff=OFF.find(o=>o.contactId&&_cid&&o.contactId===_cid);
+        if(oldOff&&oldOff.id!==newOffId){
+          await EZ.api('/offices/'+encodeURIComponent(oldOff.id)+'/contact',{method:'PATCH',body:JSON.stringify({contact_id:null})});
+          oldOff.contactId=null;
+        }
+        // Link new office
+        if(newOffId){
+          await EZ.api('/offices/'+encodeURIComponent(newOffId)+'/contact',{method:'PATCH',body:JSON.stringify({contact_id:_cid})});
+          const newOff=OFF.find(o=>o.id===newOffId);if(newOff)newOff.contactId=_cid;
+        }
+      }
       close();toast('Contact saved');
       if(window.render)window.render();
     }catch(e){if(!(e&&e.code===401))toast('No connection. Could not save.');}
   };
 }
 window.openEditContact=openEditContact;
+
+function setPrimaryContact(acctIdx,conIdx){
+  const isPrimary=ACC[acctIdx][13]&&window.__K&&ACC[acctIdx][13]===window.__K.c[conIdx];
+  const newCid=isPrimary?null:(window.__K?window.__K.c[conIdx]:null);
+  EZ.api('/accounts/'+encodeURIComponent(window.__accIds[acctIdx])+'/primary-contact',
+    {method:'PATCH',body:JSON.stringify({contact_id:newCid})})
+  .then(r=>{if(r&&r.ok){ACC[acctIdx][13]=newCid||'';toast(isPrimary?'Primary contact cleared':'Primary contact set');if(window.render)window.render();}
+    else toast('Could not update');});
+}
+window.setPrimaryContact=setPrimaryContact;
 
 window.openNewContact=openNewContact;
 window.openNewAccount=openNewAccount;

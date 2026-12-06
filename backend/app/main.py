@@ -114,20 +114,20 @@ def bootstrap(response: Response, if_none_match: str = Header(default=""), u: di
             " COALESCE(SUM(CASE WHEN aq.record_type='job' AND date_part('year',aq.job_date)=date_part('year',now()) THEN aq.total_amount ELSE 0 END),0) AS sales_ytd,"
             " COALESCE(SUM(CASE WHEN aq.record_type='job' AND date_part('year',aq.job_date)=date_part('year',now())-1 THEN aq.total_amount ELSE 0 END),0) AS sales_py,"
             " COALESCE(SUM(CASE WHEN aq.record_type='quote' AND date_part('year',COALESCE(aq.quote_date,aq.job_date))=date_part('year',now()) THEN aq.total_amount ELSE 0 END),0) AS quotes_ytd,"
-            " a.last_order, a.address, a.city, a.state, a.zip, a.homepage"
+            " a.last_order, a.address, a.city, a.state, a.zip, a.homepage, a.primary_contact_id"
             " FROM accounts a"
             " LEFT JOIN account_quotes aq ON aq.account_id=a.id"
             " GROUP BY a.id, a.name, a.types, a.parent_id, a.root_id, a.last_order, a.address, a.city, a.state, a.zip, a.homepage"
             " ORDER BY a.name"
         ).fetchall()
         con = c.execute(
-            "SELECT id,name,account_id,title,email,phone_direct,phone_mobile,address,city,state,zip,linkedin,work_remote,active,website"
+            "SELECT id,name,account_id,title,email,phone_direct,phone_mobile,address,city,state,zip,linkedin,work_remote,active,website,office_id"
             " FROM contacts ORDER BY name"
         ).fetchall()
         stf = c.execute("SELECT id,name,dept FROM staff WHERE active ORDER BY name").fetchall()
         lnk = c.execute("SELECT contact_id,account_id,sales_ytd,sales_py,quotes_ytd FROM contact_accounts").fetchall()
         off = c.execute(
-            "SELECT id,account_id,office_type,address,city,state,zip,phone,email,notes,source FROM account_offices"
+            "SELECT id,account_id,office_type,address,city,state,zip,phone,email,notes,source,contact_id FROM account_offices"
             " WHERE NOT deleted ORDER BY office_type, city"
         ).fetchall()
     response.headers["ETag"] = etag
@@ -135,15 +135,15 @@ def bootstrap(response: Response, if_none_match: str = Header(default=""), u: di
         "accounts": [
             [a["id"], a["name"], a["types"], a["parent_id"], a["root_id"], float(a["sales_ytd"]),
              float(a["sales_py"]), float(a["quotes_ytd"]), a["last_order"].isoformat() if a["last_order"] else None,
-             a["address"], a["city"], a["state"], a["zip"], a["homepage"]]
+             a["address"], a["city"], a["state"], a["zip"], a["homepage"], a["primary_contact_id"] or ""]
             for a in acc
         ],
         "contacts": [[x["id"], x["name"], x["account_id"], x["title"], x["email"], x["phone_direct"], x["phone_mobile"],
-                      x["address"], x["city"], x["state"], x["zip"], x["linkedin"], x["work_remote"], x["active"], x["website"] or ""] for x in con],
+                      x["address"], x["city"], x["state"], x["zip"], x["linkedin"], x["work_remote"], x["active"], x["website"] or "", x["office_id"] or ""] for x in con],
         "staff": [[s["id"], s["name"], s["dept"]] for s in stf],
         "links": [[l["contact_id"], l["account_id"], float(l["sales_ytd"]), float(l["sales_py"]), float(l["quotes_ytd"])] for l in lnk],
         "offices": [[o["id"], o["account_id"], o["office_type"], o["address"], o["city"], o["state"], o["zip"], o["phone"],
-                     o["email"], o["notes"], o["source"]] for o in off],
+                     o["email"], o["notes"], o["source"], o["contact_id"]] for o in off],
     }
 
 
@@ -224,6 +224,16 @@ def create_account(body: AccountIn, u: dict = Depends(current_user)):
                                      body.state.strip(), body.zip.strip(), body.homepage.strip()]}
 
 
+@app.patch("/api/accounts/{account_id}/primary-contact")
+def set_primary_contact(account_id: str, body: dict, u: dict = Depends(current_user)):
+    contact_id = body.get("contact_id")
+    with pool.connection() as c, c.transaction():
+        c.execute(
+            "UPDATE accounts SET primary_contact_id=%s, updated_at=now() WHERE id=%s",
+            (contact_id or None, account_id)
+        )
+    return {"ok": True}
+
 @app.patch("/api/accounts/{account_id}")
 def update_account(account_id: str, body: dict, u: dict = Depends(current_user)):
     allowed = {"parent_id", "root_id", "name", "types", "address", "city", "state", "zip", "homepage"}
@@ -294,7 +304,7 @@ def create_contact(body: ContactIn, u: dict = Depends(current_user)):
 @app.put("/api/contacts/{contact_id}")
 def update_contact(contact_id: str, body: dict, u: dict = Depends(current_user)):
     allowed = {"name_first","name_last","title","email","phone_mobile","phone_direct",
-               "linkedin","website","address","city","state","zip","work_remote","account_id"}
+               "linkedin","website","address","city","state","zip","work_remote","account_id","office_id"}
     updates = {k: v for k, v in body.items() if k in allowed}
     if not updates:
         raise HTTPException(400, "No valid fields")
@@ -560,6 +570,16 @@ def get_all_jobs(u: dict = Depends(current_user)):
 
 
 # ---------- map ----------
+@app.patch("/api/offices/{office_id}/contact")
+def set_office_contact(office_id: str, body: dict, u: dict = Depends(current_user)):
+    contact_id = body.get("contact_id")  # None to unlink
+    with pool.connection() as c, c.transaction():
+        c.execute(
+            "UPDATE account_offices SET contact_id=%s, updated_at=now() WHERE id=%s",
+            (contact_id, office_id)
+        )
+    return {"ok": True}
+
 @app.get("/api/map")
 def get_map(u: dict = Depends(current_user)):
     with pool.connection() as c:
