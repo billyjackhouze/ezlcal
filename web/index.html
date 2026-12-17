@@ -944,7 +944,9 @@ function openNewAccount(onCreated){
   m.innerHTML='<div class="scrim" data-scrim><form class="sheet" style="max-width:520px"><header><h2>Add company<\/h2><button type="button" class="btn icon" id="na_x">&#x2715;<\/button><\/header><div class="form"><label class="l" for="na_name">Company name<\/label><input type="text" id="na_name" required placeholder="Full legal or trade name"><label class="l">Type<\/label><div style="display:flex;gap:12px;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="na_C">Customer<\/label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="na_U">End user<\/label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="na_G">Engineering<\/label><\/div><label class="l">Parent company<\/label><div style="position:relative"><input type="text" id="na_parent_q" placeholder="Search parent (optional)" autocomplete="off"><div id="na_parent_res" style="position:absolute;left:0;right:0;background:var(--bg);border:1px solid var(--bord);border-radius:4px;z-index:10;display:none;max-height:180px;overflow-y:auto"></div><div id="na_parent_chip" style="margin-top:4px"></div><\/div><label class="l" for="na_addr">Address<\/label><input type="text" id="na_addr" placeholder="Street (optional)"><label class="l">City \/ ST \/ Zip<\/label><div style="display:flex;gap:8px"><input type="text" id="na_city" placeholder="City" style="flex:1;min-width:0"><input type="text" id="na_st" placeholder="ST" style="width:60px"><input type="text" id="na_zip" placeholder="Zip" style="width:90px" inputmode="numeric"><\/div><\/div><div class="foot"><button type="button" class="btn" id="na_cancel">Cancel<\/button><button class="btn primary" type="submit">Add company<\/button><\/div><\/form><\/div>';
   const close=()=>m.remove();
   document.getElementById('na_x').onclick=close;document.getElementById('na_cancel').onclick=close;
-  m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target===ev.currentTarget)close();};
+  m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target!==ev.currentTarget)return;
+    const n=document.getElementById('na_name');
+    if(n&&n.value.trim()){if(!confirm('Discard unsaved company?'))return;}close();};
   setTimeout(()=>{const n=document.getElementById('na_name');if(n)n.focus();},30);
   let _selParentIdx=-1;
   const pq=document.getElementById('na_parent_q');
@@ -986,7 +988,10 @@ function openNewContact(preAcctIdx,onCreated){
   m.innerHTML='<div class="scrim" data-scrim><form class="sheet" style="max-width:520px"><header><h2>Add contact'+(preAcct>=0?' \u00b7 '+esc(ACC[preAcct][0]):'')+'<\/h2><button type="button" class="btn icon" id="nc_x">&#x2715;<\/button><\/header><div class="form"><label class="l" for="nc_first">First name<\/label><input type="text" id="nc_first" required placeholder="First"><label class="l" for="nc_last">Last name<\/label><input type="text" id="nc_last" placeholder="Last"><label class="l" for="nc_title">Title<\/label><input type="text" id="nc_title" placeholder="e.g. Project Engineer"><label class="l" for="nc_mobile">Mobile<\/label><input type="text" id="nc_mobile" inputmode="tel" placeholder="Cell phone"><label class="l" for="nc_direct">Direct<\/label><input type="text" id="nc_direct" inputmode="tel" placeholder="Direct line"><label class="l" for="nc_email">Email<\/label><input type="text" id="nc_email" inputmode="email" placeholder="work@company.com"><label class="l" for="nc_aq">Account<\/label><div><input type="text" id="nc_aq" autocomplete="off" placeholder="Type to search accounts" style="width:100%"><div id="nc_asel" style="margin-top:6px">'+preChip+'<\/div><div id="nc_ares"><\/div><\/div><\/div><div class="foot"><button type="button" class="btn" id="nc_cancel">Cancel<\/button><button class="btn primary" type="submit">Add contact<\/button><\/div><\/form><\/div>';
   const close=()=>m.remove();
   document.getElementById('nc_x').onclick=close;document.getElementById('nc_cancel').onclick=close;
-  m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target===ev.currentTarget)close();};
+  m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target!==ev.currentTarget)return;
+    const f=document.getElementById('nc_first'),l=document.getElementById('nc_last'),t=document.getElementById('nc_title'),e2=document.getElementById('nc_email');
+    const dirty=(f&&f.value.trim())||(l&&l.value.trim())||(t&&t.value.trim())||(e2&&e2.value.trim());
+    if(dirty){if(!confirm('Discard unsaved contact?'))return;}close();};
   setTimeout(()=>{const n=document.getElementById('nc_first');if(n)n.focus();},30);
   const setSelAcct=(idx)=>{selAcctIdx=idx;const sel=document.getElementById('nc_asel');
     sel.innerHTML=idx>=0?'<span class="chip a">'+esc(ACC[idx][0])+'<button type="button" class="x" id="nc_arm2">x<\/button><\/span>':'';
@@ -1567,7 +1572,8 @@ function openEditContact(ci){
   const close=()=>m.remove();
   document.getElementById('ec_x').onclick=close;
   document.getElementById('ec_cancel').onclick=close;
-  m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target===ev.currentTarget)close();};
+  m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target!==ev.currentTarget)return;
+    if(!confirm('Discard unsaved changes?'))return;close();};
   setTimeout(()=>{const n=document.getElementById('ec_first');if(n)n.focus();},30);
   let _ecAcctIdx=acctIdx;
   const ecAq=document.getElementById('ec_aq');
