@@ -571,7 +571,7 @@ function renderStatus(){
 }
 function render(){
   const app=$('#app');
-  const tabs=[['team','Team'],['cal','Calendar'],['map','Map'],['a','Accounts'],['c','Contacts'],['s','Staff'],['quotes','Quotes'],['jobs','Jobs']].concat(EZ.user.is_admin?[['admin','Admin']]:[]);
+  const tabs=[['team','Team'],['cal','Calendar'],['map','Map'],['a','Accounts'],['c','Contacts'],['s','Staff'],['quotes','Quotes'],['jobs','Jobs'],['report','Report']].concat(EZ.user.is_admin?[['admin','Admin']]:[]);
   app.innerHTML=`<header class="top">
     <span class="brand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" aria-hidden="true"><path d="M3 12h18M7 7l-4 5 4 5M17 7l4 5-4 5"/></svg>EZLine CRM</span>
     <nav class="tabs" aria-label="Sections">${tabs.map(([k,l])=>`<button class="tab" data-tab="${k}" ${S.view===k?'aria-current="page"':''}>${l}</button>`).join('')}</nav>
@@ -588,6 +588,7 @@ function render(){
   else if(S.view==='map') renderMap(main);
   else if(S.view==='quotes') renderMainQJ(main,'quotes');
   else if(S.view==='jobs') renderMainQJ(main,'jobs');
+  else if(S.view==='report') renderReport(main);
   else renderEntity(main,S.view);
   renderStatus();
   if(S.modal) renderModal();
@@ -613,7 +614,96 @@ document.addEventListener('click',e=>{
   else if(t.dataset.mapfilter!==undefined){toggleMapFilter(t.dataset.mapfilter);}
 });
 
+
+/* ---------- weekly report ---------- */
+let _reportWeekStart=null;
+function _repWeekOf(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-x.getDay());return x;}
+function renderReport(main){
+  if(!_reportWeekStart)_reportWeekStart=_repWeekOf(new Date());
+  const ws=_reportWeekStart;
+  const we=new Date(ws);we.setDate(we.getDate()+6);
+  const days=[...Array(7)].map((_,k)=>{const d=new Date(ws);d.setDate(d.getDate()+k);return d;});
+  const meIdx=EZ.meIdx;
+  const myEvs=evFor('s',meIdx).filter(e=>{
+    const ed=parseD(e.date);return ed>=ws&&ed<=we;
+  }).sort((a,b)=>(a.date+(a.time||'00:00')).localeCompare(b.date+(b.time||'00:00')));
+  const fmtWk=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  const userName=EZ.user.display_name||'';
+  const rows=myEvs.map(e=>{
+    const accts=e.att.filter(([t])=>t==='a').map(([t,i])=>name(t,i)).join(', ');
+    const conts=e.att.filter(([t])=>t==='c').map(([t,i])=>name(t,i)).join(', ');
+    const who=[accts,conts].filter(Boolean).join('; ');
+    return `<tr>
+      <td style="padding:8px 10px;border-bottom:1px solid #ddd;white-space:nowrap;vertical-align:top">${fmtDate(e.date)}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid #ddd;white-space:nowrap;vertical-align:top">${e.time?fmtTime(e.time):'All-day'}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid #ddd;font-weight:500;vertical-align:top">${esc(e.title)}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid #ddd;color:#555;font-size:12px;vertical-align:top">${esc(e.cat||'')}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid #ddd;color:#555;font-size:12px;vertical-align:top">${esc(who)}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid #ddd;font-size:12px;vertical-align:top;max-width:280px">${esc(e.loc||'')}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid #ddd;font-size:12px;vertical-align:top;max-width:320px">${esc(e.notes?e.notes.slice(0,300)+(e.notes.length>300?'…':''):'')}</td>
+    </tr>`;
+  }).join('');
+  const empty=`<tr><td colspan="7" style="padding:30px;text-align:center;color:#888">No appointments this week.</td></tr>`;
+  main.innerHTML=`
+  <style>
+  @media print{
+    header.top,nav,.backbtn,#rep-controls{display:none!important}
+    .rep-print-only{display:block!important}
+    body,html{background:#fff!important}
+    .rep-wrap{padding:20px!important;max-width:none!important}
+  }
+  .rep-print-only{display:none}
+  </style>
+  <div class="rep-wrap" style="padding:24px 32px;max-width:1100px;overflow:auto;flex:1">
+    <div id="rep-controls" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px">
+      <button class="btn icon" onclick="repNav(-1)" aria-label="Previous week">‹</button>
+      <button class="btn" onclick="repNav(0)">This week</button>
+      <button class="btn icon" onclick="repNav(1)" aria-label="Next week">›</button>
+      <span style="font-size:15px;font-weight:500;margin:0 8px">Week of ${fmtWk(ws)} – ${fmtWk(we)}</span>
+      <span class="spacer"></span>
+      <button class="btn" onclick="window.print()">🖨 Print</button>
+      <button class="btn primary" onclick="repDownloadPDF()">⬇ Download PDF</button>
+    </div>
+    <div id="rep-body">
+      <div class="rep-print-only" style="margin-bottom:16px">
+        <div style="font-size:18px;font-weight:700">Weekly Activity Report</div>
+        <div style="font-size:13px;color:#555">${esc(userName)} · Week of ${fmtWk(ws)} – ${fmtWk(we)}</div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead>
+          <tr style="background:#f4f4f6">
+            <th style="text-align:left;padding:8px 10px;border-bottom:2px solid #ccc">Date</th>
+            <th style="text-align:left;padding:8px 10px;border-bottom:2px solid #ccc">Time</th>
+            <th style="text-align:left;padding:8px 10px;border-bottom:2px solid #ccc">Title</th>
+            <th style="text-align:left;padding:8px 10px;border-bottom:2px solid #ccc">Category</th>
+            <th style="text-align:left;padding:8px 10px;border-bottom:2px solid #ccc">Accounts / Contacts</th>
+            <th style="text-align:left;padding:8px 10px;border-bottom:2px solid #ccc">Location</th>
+            <th style="text-align:left;padding:8px 10px;border-bottom:2px solid #ccc">Notes</th>
+          </tr>
+        </thead>
+        <tbody>${rows||empty}</tbody>
+      </table>
+      <div style="margin-top:12px;font-size:12px;color:#888">${myEvs.length} appointment${myEvs.length!==1?'s':''} this week</div>
+    </div>
+  </div>`;
+  window.repNav=function(dir){
+    if(dir===0)_reportWeekStart=_repWeekOf(new Date());
+    else{const d=new Date(_reportWeekStart);d.setDate(d.getDate()+dir*7);_reportWeekStart=d;}
+    renderReport(main);
+  };
+  window.repDownloadPDF=function(){
+    const content=document.getElementById('rep-body').innerHTML;
+    const w=window.open('','_blank');
+    w.document.write(`<!DOCTYPE html><html><head><title>Weekly Report - ${esc(userName)} - ${fmtWk(ws)}<\/title>
+      <style>body{font:13px/1.5 -apple-system,sans-serif;margin:30px;color:#111}table{width:100%;border-collapse:collapse}th{text-align:left;padding:8px 10px;border-bottom:2px solid #ccc;background:#f4f4f6}td{padding:8px 10px;border-bottom:1px solid #ddd;vertical-align:top}<\/style>
+      <\/head><body>${content}<\/body><\/html>`);
+    w.document.close();
+    w.focus();
+    setTimeout(()=>{w.print();},400);
+  };
+}
 /* ---------- team ---------- */
+
 function renderTeam(main){
   const pick=STF.map((s,i)=>`<button class="chip ${S.teamWho.includes(i)?'s':''}" data-team="${i}" aria-pressed="${S.teamWho.includes(i)}">${esc(s[0].split(' ')[0])}</button>`).join('');
   const start=parseD(TODAY), horizon=iso(addDays(start,13));
