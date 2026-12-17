@@ -691,7 +691,7 @@ body=`<div class="week" id="wk">${g}</div></div>`;
   }
   main.innerHTML=`<div class="cal"><div class="calbar">${who}<div class="seg">${[['day','Day'],['week','Week'],['month','Month'],['list','List']].map(([k,l])=>`<button data-calmode="${k}" aria-pressed="${S.calMode===k}">${l}</button>`).join('')}</div>
     <h2>${esc(title)}</h2><button class="btn icon" data-cal="-1" aria-label="Previous">‹</button><button class="btn" data-cal="0">Today</button><button class="btn icon" data-cal="1" aria-label="Next">›</button></div>${body}`;
-  document.addEventListener('click',function(e){var h=e.target.closest('[data-toggle]');console.log('toggle click',h,h&&h.dataset.toggle);if(h&&!e.target.closest('button')&&!e.target.closest('a')){var box=document.getElementById(h.dataset.toggle);console.log('toggling box',box,box&&box.id);if(box)box.classList.toggle('collapsed');}});window.toggleCalWho=()=>{const dd=document.getElementById('calwho-dd');if(dd)dd.style.display=dd.style.display==='none'?'block':'none';};
+  window.toggleCalWho=()=>{const dd=document.getElementById('calwho-dd');if(dd)dd.style.display=dd.style.display==='none'?'block':'none';};
   window.pickCalWho=i=>{S.calWho=i;try{localStorage.setItem('ezl_calWho',i);}catch(e){}const dd=document.getElementById('calwho-dd');if(dd)dd.style.display='none';render();};
   document.addEventListener('click',e=>{if(!e.target.closest('.calwho-wrap')){const dd=document.getElementById('calwho-dd');if(dd)dd.style.display='none';}},true);;
   const wk=$('#wk');if(wk)wk.scrollTop=48*1.5;
@@ -1022,6 +1022,8 @@ function toggleMapFilter(type){
   if(!type){_mapTypeFilter.clear();}
   else if(_mapTypeFilter.has(type)){_mapTypeFilter.delete(type);}
   else{_mapTypeFilter.add(type);}
+  // If all 3 selected, treat as no filter
+  if(_mapTypeFilter.size===3){_mapTypeFilter.clear();}
   // Re-render legend
   const el=document.querySelector('.legend');
   if(el){const filters=[['C','Customer','#2f8f3a'],['U','End user','#2f6fde'],['G','Engineering','#d4721c']];
