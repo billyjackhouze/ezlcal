@@ -592,7 +592,7 @@ function render(){
 
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-office],[data-signout],[data-tab],[data-new],[data-themebtn],[data-open],[data-goto],[data-cal],[data-calmode],[data-slot],[data-team],[data-fam],[data-back],[data-admrow]');
+  const t=e.target.closest('[data-office],[data-signout],[data-tab],[data-new],[data-themebtn],[data-open],[data-goto],[data-cal],[data-calmode],[data-slot],[data-team],[data-fam],[data-back],[data-admrow],[data-mapfilter]');
   if(!t)return;
   if(t.dataset.office){openOffice(t.dataset.office);}
   else if(t.hasAttribute('data-signout')){if(outbox.length&&!confirmOut())return;EZ.signOut();}
@@ -603,11 +603,12 @@ document.addEventListener('click',e=>{
   else if(t.dataset.goto){const [k,i]=t.dataset.goto.split(':');S.modal=null;go(k,k,+i);}
   else if(t.dataset.cal){const n=+t.dataset.cal;if(n===0)S.calDate=new Date();else{const d=new Date(S.calDate);if(S.calMode==='month')d.setMonth(d.getMonth()+n);else if(S.calMode==='day')d.setDate(d.getDate()+n);else d.setDate(d.getDate()+7*n);S.calDate=d;}render();}
   else if(t.dataset.calmode){S.calMode=t.dataset.calmode;render();}
-  else if(t.dataset.slot){const [d,h]=t.dataset.slot.split('|');openEditor(null,{date:d,time:h?pad(+h)+':00':''});}
+  else if(t.dataset.slot){const [d,h]=t.dataset.slot.split('|');if(!h&&S.calMode==='month'){openDayDetail(d);}else{openEditor(null,{date:d,time:h?pad(+h)+':00':''});}}
   else if(t.dataset.team){const i=+t.dataset.team;const k=S.teamWho.indexOf(i);if(k>=0)S.teamWho.splice(k,1);else S.teamWho.push(i);render();}
   else if(t.dataset.fam!=null){S.fam=!S.fam;render();}
   else if(t.dataset.back){S.sel[S.view]=-1;render();}
   else if(t.dataset.admrow){toggleAdmRow(t.dataset.admrow);}
+  else if(t.dataset.mapfilter!==undefined){toggleMapFilter(t.dataset.mapfilter);}
 });
 
 /* ---------- team ---------- */
@@ -1003,10 +1004,10 @@ function toggleLegend(){
   const filters=[['C','Customer','#2f8f3a'],['U','End user','#2f6fde'],['G','Engineering','#d4721c']];
   const renderLegend=()=>{
     el.innerHTML=`<b>Filter by type</b>
-    ${filters.map(([k,label,color])=>`<div class="li" style="cursor:pointer;user-select:none;opacity:${_mapTypeFilter.size===0||_mapTypeFilter.has(k)?1:0.4}" onclick="toggleMapFilter('${k}')">
+    ${filters.map(([k,label,color])=>`<div class="li" style="cursor:pointer;user-select:none;opacity:${_mapTypeFilter.size===0||_mapTypeFilter.has(k)?1:0.4}" data-mapfilter="${k}">
       <span class="sw" style="background:${color};outline:${_mapTypeFilter.has(k)?'2px solid #000':'none'};outline-offset:1px"></span>${label}${_mapTypeFilter.has(k)?' ✓':''}
     </div>`).join('')}
-    <div class="li" style="cursor:pointer;font-size:11px;color:var(--accent);margin-top:4px" onclick="toggleMapFilter('')">Clear filter</div>
+    <div class="li" style="cursor:pointer;font-size:11px;color:var(--accent);margin-top:4px" data-mapfilter="">Clear filter</div>
     <b style="margin-top:10px;display:block">Appointment colors</b>
     <div class="li"><span class="bar" style="background:#e53935"></span>Trey Palmer</div>
     <div class="li"><span class="bar" style="background:#2e7d32"></span>Tim Green</div>
@@ -1015,7 +1016,7 @@ function toggleLegend(){
     <div class="li"><span class="bar" style="background:#5f6b7a"></span>Other staff</div>`;
   };
   renderLegend();
-  document.querySelector('main').appendChild(el);
+  (document.querySelector('.mapview')||document.querySelector('main')).appendChild(el);
 }
 function toggleMapFilter(type){
   if(!type){_mapTypeFilter.clear();}
@@ -1025,10 +1026,10 @@ function toggleMapFilter(type){
   const el=document.querySelector('.legend');
   if(el){const filters=[['C','Customer','#2f8f3a'],['U','End user','#2f6fde'],['G','Engineering','#d4721c']];
     el.innerHTML=`<b>Filter by type</b>
-    ${filters.map(([k,label,color])=>`<div class="li" style="cursor:pointer;user-select:none;opacity:${_mapTypeFilter.size===0||_mapTypeFilter.has(k)?1:0.4}" onclick="toggleMapFilter('${k}')">
+    ${filters.map(([k,label,color])=>`<div class="li" style="cursor:pointer;user-select:none;opacity:${_mapTypeFilter.size===0||_mapTypeFilter.has(k)?1:0.4}" data-mapfilter="${k}">
       <span class="sw" style="background:${color};outline:${_mapTypeFilter.has(k)?'2px solid #000':'none'};outline-offset:1px"></span>${label}${_mapTypeFilter.has(k)?' ✓':''}
     </div>`).join('')}
-    <div class="li" style="cursor:pointer;font-size:11px;color:var(--accent);margin-top:4px" onclick="toggleMapFilter('')">Clear filter</div>
+    <div class="li" style="cursor:pointer;font-size:11px;color:var(--accent);margin-top:4px" data-mapfilter="">Clear filter</div>
     <b style="margin-top:10px;display:block">Appointment colors</b>
     <div class="li"><span class="bar" style="background:#e53935"></span>Trey Palmer</div>
     <div class="li"><span class="bar" style="background:#2e7d32"></span>Tim Green</div>
@@ -1288,6 +1289,30 @@ function openQJDrawer(r,isQuote){
   document.getElementById('qjdrawer_x').onclick=closeQJDrawer;
   scrim.onclick=closeQJDrawer;
   requestAnimationFrame(()=>{drawer.classList.add('open');scrim.classList.add('open');});
+}
+function openDayDetail(ds){
+  const evs=calEvents().filter(e=>e.date===ds);
+  const label=ds===TODAY?'Today':parseD(ds).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  let m=document.getElementById('modal');if(!m){m=document.createElement('div');m.id='modal';document.body.appendChild(m);}
+  const fmt=t=>t?fmtTime(t):'All-day';
+  const rows=evs.length
+    ?evs.map(e=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)">
+        <span style="display:inline-block;width:4px;min-height:40px;border-radius:2px;background:${staffColor(e)};flex:0 0 4px;margin-top:3px"></span>
+        <div style="flex:1;min-width:0">
+          <button class="linkbtn" data-open="${esc(e.id)}" style="font-weight:500;font-size:13px;text-align:left">${esc(e.title)}</button>
+          <div style="font-size:12px;color:var(--sub);margin-top:2px">${fmt(e.time)}${e.end?' – '+fmt(e.end):''}${e.loc?' · '+esc(e.loc):''}</div>
+          ${e.att.length?`<div style="font-size:12px;color:var(--sub);margin-top:1px">${e.att.slice(0,4).map(([t,i])=>name(t,i)).join(', ')}${e.att.length>4?' +'+(e.att.length-4):''}</div>`:''}
+        </div>
+        <button class="btn" style="height:26px;padding:0 9px;font-size:12px;flex:0 0 auto" onclick="S.modal=null;document.getElementById('modal').remove();openEditor(null,{date:'${ds}'})">+ Add</button>
+      </div>`).join('')
+    :`<div class="empty" style="padding:30px 0">No appointments on this day.<br><button class="btn primary" style="margin-top:12px" onclick="S.modal=null;document.getElementById('modal').remove();openEditor(null,{date:'${ds}'})">+ New appointment</button></div>`;
+  m.innerHTML=`<div class="scrim" data-scrim><div class="sheet" style="max-width:520px"><header><h2>${esc(label)}</h2>
+    <button class="btn" onclick="S.calDate=parseD('${ds}');S.calMode='day';document.getElementById('modal').remove();S.modal=null;render()">Day view</button>
+    <button class="btn icon" id="dd_x" aria-label="Close">✕</button></header>
+    <div style="padding:4px 18px 18px">${rows}</div>
+    </div></div>`;
+  document.getElementById('dd_x').onclick=()=>{S.modal=null;m.remove();};
+  m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target===ev.currentTarget){S.modal=null;m.remove();}};
 }
 function closeQJDrawer(){
   const d=document.getElementById('qjdrawer');const s=document.getElementById('qjscrim');
