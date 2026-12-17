@@ -40,7 +40,7 @@ def current_user(authorization: str = Header(default="")) -> dict:
         raise HTTPException(401, "Session expired, sign in again")
     with pool.connection() as c:
         u = c.execute(
-            "SELECT username, staff_id, display_name, must_change, is_admin, disabled FROM app_users WHERE username=%s", (sub,)
+            "SELECT username, staff_id, display_name, must_change, is_admin, disabled, default_tab, cal_default, cal_mode FROM app_users WHERE username=%s", (sub,)
         ).fetchone()
     if not u or u["disabled"]:
         raise HTTPException(401, "This account is not active")
@@ -94,7 +94,7 @@ def change_password(body: PasswordIn, u: dict = Depends(current_user)):
 
 
 def _public(u: dict) -> dict:
-    return {k: u[k] for k in ("username", "staff_id", "display_name", "must_change", "is_admin") if k in u} | {"default_tab": u.get("default_tab") or "cal", "cal_default": u.get("cal_default", True)}
+    return {k: u[k] for k in ("username", "staff_id", "display_name", "must_change", "is_admin") if k in u} | {"default_tab": u.get("default_tab") or "cal", "cal_default": u.get("cal_default", True), "cal_mode": u.get("cal_mode") or "month"}
 
 
 # ---------- reference data ----------
@@ -524,7 +524,7 @@ def get_contact_jobs(contact_id: str, u: dict = Depends(current_user)):
 @app.put("/api/admin/users/{username}/prefs")
 def set_user_prefs(username: str, body: dict, u: dict = Depends(current_user)):
     if not u.get('is_admin'): raise HTTPException(403, 'Admin only')
-    allowed = {'default_tab', 'cal_default'}
+    allowed = {'default_tab', 'cal_default', 'cal_mode'}
     updates = {k: v for k, v in body.items() if k in allowed}
     if not updates: raise HTTPException(400, 'No valid fields')
     with pool.connection() as c:
@@ -570,6 +570,27 @@ def get_all_jobs(u: dict = Depends(current_user)):
 
 
 # ---------- map ----------
+
+@app.get("/api/jobs/{job_number}/lines")
+def get_job_lines(job_number: str, u: dict = Depends(current_user)):
+    with pool.connection() as c:
+        rows = c.execute("""
+            SELECT line_type, line_nbr, description, tag,
+                   quantity, unit_price, line_price, status,
+                   pipe_size, assembly, clamp_selection, figure, notes
+            FROM quote_lines
+            WHERE job_number = %s
+            ORDER BY line_type, line_nbr NULLS LAST
+        """, (job_number,)).fetchall()
+    by_type = {"clamp": [], "pipejack": [], "specialty": []}
+    for r in rows:
+        d = dict(r)
+        d["quantity"]   = float(d["quantity"])   if d["quantity"]   is not None else None
+        d["unit_price"] = float(d["unit_price"]) if d["unit_price"] is not None else None
+        d["line_price"] = float(d["line_price"]) if d["line_price"] is not None else None
+        by_type.setdefault(d["line_type"], []).append(d)
+    return by_type
+
 @app.patch("/api/offices/{office_id}/contact")
 def set_office_contact(office_id: str, body: dict, u: dict = Depends(current_user)):
     contact_id = body.get("contact_id")  # None to unlink
@@ -652,7 +673,8 @@ def admin_list(u: dict = Depends(admin_user)):
         users = c.execute(
             """SELECT a.username, a.display_name, a.staff_id, s.name AS staff_name, a.is_admin, a.disabled,
                       a.must_change, a.created_at, a.last_login, a.created_by,
-                      coalesce(a.default_tab,'cal') as default_tab, coalesce(a.cal_default,true) as cal_default
+                      coalesce(a.default_tab,'cal') as default_tab, coalesce(a.cal_default,true) as cal_default,
+                      coalesce(a.cal_mode,'month') as cal_mode
                FROM app_users a LEFT JOIN staff s ON s.id = a.staff_id ORDER BY a.display_name"""
         ).fetchall()
         staff = c.execute("SELECT id, name, dept, active FROM staff ORDER BY name").fetchall()
