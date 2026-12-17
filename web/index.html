@@ -1175,7 +1175,7 @@ function newPersonSheet(){
   };
   nm.focus();
 }
-window.toggleAdmRow=function(id){var r=document.getElementById(id);if(r)r.style.display=r.style.display==='none'?'':'none';};
+window.toggleAdmRow=function(id){var r=document.getElementById(id);if(r)r.style.display=r.style.display==='none'?'table-row':'none';};
 function wireAdmin(main){
   main.querySelectorAll('[data-adm]').forEach(b=>b.onclick=async()=>{
     const a=b.dataset.adm,u=b.dataset.u;
