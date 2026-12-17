@@ -442,11 +442,12 @@ function toggleQJDetail(tr){
   const det=tr.nextElementSibling;
   if(!det||!det.classList.contains('qjdetail'))return;
   const tbody=tr.closest('tbody');
-  const box=tr.closest('[id]');
-  const rows=box&&box._qjRows;
+  // Try tbody first, then closest [id] box
+  const rows=(tbody&&tbody._qjRows)||(tr.closest('[id]')&&tr.closest('[id]')._qjRows);
+  const isQuote=(tbody&&tbody._qjIsQuote!=null?tbody._qjIsQuote:(tr.closest('[id]')&&tr.closest('[id]')._qjIsQuote));
   if(rows&&window.openQJDrawer){
     const idx=Array.from(tbody.querySelectorAll('tr.qjrow')).indexOf(tr);
-    if(idx>=0&&rows[idx]){window.openQJDrawer(rows[idx],box._qjIsQuote);return;}
+    if(idx>=0&&rows[idx]){window.openQJDrawer(rows[idx],isQuote);return;}
   }
   const open=det.style.display!=='none';
   tbody.querySelectorAll('tr.qjdetail').forEach(d=>d.style.display='none');
@@ -496,6 +497,7 @@ function renderQJBox(box,data,isQuote){var _body=box.querySelector('.collapsible
     </tr><tr class="qjdetail" style="display:none"><td colspan="7"><div class="qjdetail-body">${det}${breakdown}</div></td></tr>`;
   }).join('');
   box._qjRows=rows;box._qjIsQuote=isQuote;
+  const _tb=box.querySelector('tbody');if(_tb){_tb._qjRows=rows;_tb._qjIsQuote=isQuote;}
   box.innerHTML=`<div style="padding:6px 14px 2px"><input class="srch" placeholder="Search ${label.toLowerCase()}…" style="width:100%;box-sizing:border-box" oninput="filterQJTable(this)"></div><div style="overflow-x:auto"><table class="ctab qjtable"><thead><tr><th>Date</th><th>Job #</th><th>Sales</th><th>Buyer</th><th>Customer</th><th>Project</th><th class="num">Total</th></tr></thead><tbody>${bodyRows}</tbody></table></div>`;
 }
 
