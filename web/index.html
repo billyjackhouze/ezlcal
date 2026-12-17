@@ -592,7 +592,7 @@ function render(){
 
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-office],[data-signout],[data-tab],[data-new],[data-themebtn],[data-open],[data-goto],[data-cal],[data-calmode],[data-slot],[data-team],[data-fam],[data-back]');
+  const t=e.target.closest('[data-office],[data-signout],[data-tab],[data-new],[data-themebtn],[data-open],[data-goto],[data-cal],[data-calmode],[data-slot],[data-team],[data-fam],[data-back],[data-admrow]');
   if(!t)return;
   if(t.dataset.office){openOffice(t.dataset.office);}
   else if(t.hasAttribute('data-signout')){if(outbox.length&&!confirmOut())return;EZ.signOut();}
@@ -607,6 +607,7 @@ document.addEventListener('click',e=>{
   else if(t.dataset.team){const i=+t.dataset.team;const k=S.teamWho.indexOf(i);if(k>=0)S.teamWho.splice(k,1);else S.teamWho.push(i);render();}
   else if(t.dataset.fam!=null){S.fam=!S.fam;render();}
   else if(t.dataset.back){S.sel[S.view]=-1;render();}
+  else if(t.dataset.admrow){toggleAdmRow(t.dataset.admrow);}
 });
 
 /* ---------- team ---------- */
@@ -1115,7 +1116,7 @@ function renderAdmin(main){
         <div style="display:flex;flex-direction:column;justify-content:flex-end"><label style="display:flex;gap:8px;align-items:center;font-size:12px;cursor:pointer">
             <input type="checkbox"${cd?' checked':''} onchange="saveUserPref('${esc(u.username)}','cal_default',this.checked)">Default to own calendar</label></div>
       </div></td></tr>`;
-    return `<tr class="${u.disabled?'off':''}" style="cursor:pointer" onclick="toggleAdmRow('${uid}_det')">
+    return `<tr class="${u.disabled?'off':''}" style="cursor:pointer" data-admrow="${uid}_det">
       <td><b>${esc(u.display_name)}</b>${me?' <span class="muted">(you)</span>':''}<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${curColor};margin-left:6px;vertical-align:middle" title="Calendar color"></span></td>
       <td>${esc(u.username)}</td><td onclick="event.stopPropagation()">${staffSel}</td>
       <td>${u.is_admin?'<span class="badge admin">Admin</span>':'<span class="badge">User</span>'} ${u.disabled?'<span class="badge">Turned off</span>':''} ${u.must_change&&!u.disabled?'<span class="badge warn">Temp password</span>':''}</td>
