@@ -219,9 +219,16 @@ const p=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('/sw.js').then(reg=>{
-    // Check for SW update every time the page becomes visible
+    // Tell a waiting SW to take over immediately
+    const claim=r=>{if(r.waiting){r.waiting.postMessage('skipWaiting');}};
+    claim(reg);
+    reg.addEventListener('updatefound',()=>{
+      const nw=reg.installing;
+      nw.addEventListener('statechange',()=>{if(nw.state==='installed')claim(reg);});
+    });
+    // Check for updates whenever the page becomes visible
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update();});
-    // If a new SW takes over, reload to get fresh files
+    // Reload when a new SW takes control
     navigator.serviceWorker.addEventListener('controllerchange',()=>window.location.reload());
   }).catch(()=>{});
 }
