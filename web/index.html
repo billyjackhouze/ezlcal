@@ -609,7 +609,7 @@ document.addEventListener('click',e=>{
   else if(t.dataset.slot){const [d,h]=t.dataset.slot.split('|');if(!h&&S.calMode==='month'){openDayDetail(d);}else{openEditor(null,{date:d,time:h?pad(+h)+':00':''});}}
   else if(t.dataset.team){const i=+t.dataset.team;const k=S.teamWho.indexOf(i);if(k>=0)S.teamWho.splice(k,1);else S.teamWho.push(i);render();}
   else if(t.dataset.fam!=null){S.fam=!S.fam;render();}
-  else if(t.dataset.back){S.sel[S.view]=-1;render();}
+  else if(t.dataset.back){S.sel[S.view]=-1;render();const m=$('main');if(m){m.scrollTop=0;m.classList.remove('has');}}
   else if(t.dataset.admrow){toggleAdmRow(t.dataset.admrow);}
   else if(t.dataset.mapfilter!==undefined){toggleMapFilter(t.dataset.mapfilter);}
 });
@@ -1370,7 +1370,13 @@ function renderModal(){
       box.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{sync();const [t,i]=b.dataset.add.split(':');e.att.push([t,+i]);M.q='';renderModal();$('#f_inv').focus();});
     }
   }
-  const sc=m.querySelector('[data-scrim]');sc.onclick=ev=>{if(ev.target===sc)closeModal();};
+  const sc=m.querySelector('[data-scrim]');sc.onclick=ev=>{if(ev.target!==sc)return;
+    const hasTitle=$('#f_title')&&$('#f_title').value.trim();
+    const hasNotes=$('#f_notes')&&$('#f_notes').value.trim();
+    const hasAtt=M.ev&&M.ev.att&&M.ev.att.length>0;
+    if(M.isNew&&(hasTitle||hasNotes||hasAtt)){if(!confirm('Discard this appointment?'))return;}
+    else if(!M.isNew){if(!confirm('Discard unsaved changes?'))return;}
+    closeModal();};
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal&&S.modal.mode==='view')closeModal();});
 function confirmOut(){toast(outbox.length+' appointment(s) still waiting to sync. Reconnect first, then sign out.');return false;}
