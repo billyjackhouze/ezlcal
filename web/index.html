@@ -217,7 +217,14 @@ const API='/api', T='ezl_token', U='ezl_user', B='ezl_boot', BE='ezl_boot_etag',
 const g=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}};
 const p=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js').then(reg=>{
+    // Check for SW update every time the page becomes visible
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update();});
+    // If a new SW takes over, reload to get fresh files
+    navigator.serviceWorker.addEventListener('controllerchange',()=>window.location.reload());
+  }).catch(()=>{});
+}
 try{const th=JSON.parse(localStorage.getItem('ezl_theme')||'""');if(th)document.documentElement.dataset.theme=th;}catch(e){}
 async function api(path,opt={}){
   const t=g(T,'');
