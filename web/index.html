@@ -623,7 +623,7 @@ document.addEventListener('click',e=>{
   else if(t.dataset.slot){const [d,h]=t.dataset.slot.split('|');if(!h&&S.calMode==='month'){openDayDetail(d);}else{openEditor(null,{date:d,time:h?pad(+h)+':00':''});}}
   else if(t.dataset.team){const i=+t.dataset.team;const k=S.teamWho.indexOf(i);if(k>=0)S.teamWho.splice(k,1);else S.teamWho.push(i);render();}
   else if(t.dataset.fam!=null){S.fam=!S.fam;render();}
-  else if(t.dataset.back){S.sel[S.view]=-1;render();const m=$('main');if(m){m.scrollTop=0;m.classList.remove('has');}}
+  else if(t.dataset.back!==undefined){const bk=t.dataset.back||S.view;S.view=bk;S.sel[bk]=-1;render();const m=$('main');if(m){m.scrollTop=0;m.classList.remove('has');}}
   else if(t.dataset.admrow){toggleAdmRow(t.dataset.admrow);}
   else if(t.dataset.mapfilter!==undefined){toggleMapFilter(t.dataset.mapfilter);}
 });
@@ -849,7 +849,7 @@ function renderEntity(main,k){
   const qi=$('#q');const qadd=$('#qadd');if(qadd)qadd.onclick=()=>{if(k==='a')openNewAccount();else openNewContact(-1);};qi.oninput=e=>{S.q[k]=e.target.value;const pos=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos);};
 }
 function detailHtml(k,i){
-  const back=`<button class="btn backbtn" data-back>‹ Back</button>`;
+  const back=`<button class="btn backbtn" data-back="${k}">‹ Back</button>`;
   if(k==='a'){
     const a=ACC[i];const fam=family(i);const root=fam[0][0];
     const famTot=fam.reduce((t,[n])=>{t[0]+=ACC[n][4];t[1]+=ACC[n][5];t[2]+=ACC[n][6];return t;},[0,0,0]);
