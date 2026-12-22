@@ -918,7 +918,9 @@ function openOffice(ref){
       <label class="l" for="of_notes" style="align-self:start;padding-top:7px">Notes</label><textarea id="of_notes" rows="3" placeholder="Hours, gate code, who to ask for">${esc(o.notes)}</textarea>
     </div><div class="foot">${o.isNew?'':'<button type="button" class="btn" id="of_del" style="margin-right:auto">Delete</button>'}<button type="button" class="btn" id="of_cancel">Cancel</button><button class="btn primary" type="submit">Save office</button></div></form></div>`;
   const close=()=>m.remove();$('#of_x').onclick=close;$('#of_cancel').onclick=close;
-  m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target===ev.currentTarget)close();};
+  m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target!==ev.currentTarget)return;
+    const addr=document.getElementById('of_addr');const hasData=addr&&addr.value.trim();
+    if(hasData){if(!confirm('Discard unsaved office?'))return;}close();};
   const save=async(deleted)=>{
     if(!navigator.onLine){toast('Offices need a connection to save');return;}
     const body={account_id:EZ.akey(acct),office_type:$('#of_type').value,address:$('#of_addr').value,city:$('#of_city').value,state:$('#of_state').value,zip:$('#of_zip').value,phone:$('#of_phone').value,email:$('#of_email').value,notes:$('#of_notes').value};
@@ -1274,6 +1276,8 @@ function newPersonSheet(){
   un.oninput=()=>{touched=true;};
   const st=$('#np_staff'),dp=$('#np_dept');st.onchange=()=>{dp.disabled=st.value!=='__new';};
   const close=()=>m.remove();$('#np_x').onclick=close;$('#np_cancel').onclick=close;
+  m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target!==ev.currentTarget)return;
+    const n=$('#np_name');if(n&&n.value.trim()){if(!confirm('Discard new person?'))return;}close();};
   m.querySelector('form').onsubmit=async e=>{e.preventDefault();
     const body={username:un.value.trim(),display_name:nm.value.trim(),is_admin:$('#np_admin').checked};
     if(st.value==='__new')body.new_staff_dept=dp.value.trim();else if(st.value)body.staff_id=st.value;
@@ -1483,7 +1487,8 @@ function openParentEditor(acctIdx){
     const close=()=>m.remove();
     document.getElementById('pe_x').onclick=close;
     document.getElementById('pe_cancel').onclick=close;
-    m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target===ev.currentTarget)close();};
+    m.querySelector('[data-scrim]').onclick=ev=>{if(ev.target!==ev.currentTarget)return;
+      if(!confirm('Discard changes to parent/children?'))return;close();};
     if(document.getElementById('pe_clrp'))document.getElementById('pe_clrp').onclick=()=>{_selNewParent=-1;render();};
     // Parent search
     const pq=document.getElementById('pe_pq');
