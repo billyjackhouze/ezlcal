@@ -609,7 +609,7 @@ function render(){
 
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-office],[data-signout],[data-tab],[data-new],[data-themebtn],[data-open],[data-goto],[data-cal],[data-calmode],[data-slot],[data-team],[data-fam],[data-back],[data-admrow],[data-mapfilter]');
+  const t=e.target.closest('[data-office],[data-signout],[data-tab],[data-new],[data-themebtn],[data-open],[data-goto],[data-cal],[data-calmode],[data-slot],[data-team],[data-fam],[data-back],[data-admrow],[data-mapfilter],[data-newday]');
   if(!t)return;
   if(t.dataset.office){openOffice(t.dataset.office);}
   else if(t.hasAttribute('data-signout')){if(outbox.length&&!confirmOut())return;EZ.signOut();}
@@ -623,6 +623,7 @@ document.addEventListener('click',e=>{
   else if(t.dataset.slot){const [d,h]=t.dataset.slot.split('|');if(!h&&S.calMode==='month'){openDayDetail(d);}else{openEditor(null,{date:d,time:h?pad(+h)+':00':''});}}
   else if(t.dataset.team){const i=+t.dataset.team;const k=S.teamWho.indexOf(i);if(k>=0)S.teamWho.splice(k,1);else S.teamWho.push(i);render();}
   else if(t.dataset.fam!=null){S.fam=!S.fam;render();}
+  else if(t.dataset.newday!=null){const ds=t.dataset.newday;S.modal=null;const mo=document.getElementById('modal');if(mo)mo.remove();openEditor(null,{date:ds});}
   else if(t.dataset.back!==undefined){const bk=t.dataset.back||S.view;S.view=bk;S.sel[bk]=-1;render();const m=$('main');if(m){m.scrollTop=0;m.classList.remove('has');}}
   else if(t.dataset.admrow){toggleAdmRow(t.dataset.admrow);}
   else if(t.dataset.mapfilter!==undefined){toggleMapFilter(t.dataset.mapfilter);}
@@ -1447,9 +1448,9 @@ function openDayDetail(ds){
           <div style="font-size:12px;color:var(--sub);margin-top:2px">${fmt(e.time)}${e.end?' – '+fmt(e.end):''}${e.loc?' · '+esc(e.loc):''}</div>
           ${e.att.length?`<div style="font-size:12px;color:var(--sub);margin-top:1px">${e.att.slice(0,4).map(([t,i])=>name(t,i)).join(', ')}${e.att.length>4?' +'+(e.att.length-4):''}</div>`:''}
         </div>
-        <button class="btn" style="height:26px;padding:0 9px;font-size:12px;flex:0 0 auto" onclick="S.modal=null;document.getElementById('modal').remove();openEditor(null,{date:'${ds}'})">+ Add</button>
+        <button class="btn" style="height:26px;padding:0 9px;font-size:12px;flex:0 0 auto" data-newday="${ds}">+ Add</button>
       </div>`).join('')
-    :`<div class="empty" style="padding:30px 0">No appointments on this day.<br><button class="btn primary" style="margin-top:12px" onclick="S.modal=null;document.getElementById('modal').remove();openEditor(null,{date:'${ds}'})">+ New appointment</button></div>`;
+    :`<div class="empty" style="padding:30px 0">No appointments on this day.<br><button class="btn primary" style="margin-top:12px" data-newday="${ds}">+ New appointment</button></div>`;
   m.innerHTML=`<div class="scrim" data-scrim><div class="sheet" style="max-width:520px"><header><h2>${esc(label)}</h2>
     <button class="btn" onclick="S.calDate=parseD('${ds}');S.calMode='day';document.getElementById('modal').remove();S.modal=null;render()">Day view</button>
     <button class="btn icon" id="dd_x" aria-label="Close">✕</button></header>
